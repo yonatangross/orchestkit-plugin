@@ -38,7 +38,7 @@ Sources (pick what the user gave you):
 | PRD / spec | one card per requirement or phase; `why` = the acceptance criterion |
 | The plan brief | visualize-plan's STEP 1 execution phases → one card per phase |
 
-For defensible `impact`/`effort`/RICE, run the `prioritization` skill's RICE rubric rather than
+For defensible `impact`/`effort`/RICE, score it with a RICE rubric rather than
 guessing — the board renders whatever scores you pass.
 
 ## STEP B — the Execute panel (already built into the engine)
@@ -54,7 +54,7 @@ mapping is the whole point:
 | teams | **Agent Teams** — implicit team, `Agent(name=)` + `SendMessage` mesh | ~60–70% · ~3× |
 | swarm | LLM council — parallel → blind review → chairman | ~50–65% · ~3–4× |
 
-Specialist picker = the **full 36-agent ork registry** (`all`/`none` bulk select). Caps are
+Specialist picker = the **full 33-agent ork registry** (`all`/`none` bulk select). Caps are
 **structural, not arbitrary**: workflow is uncapped (parallel work queues past 16); nested 6 / teams
 6 / swarm 7 because nesting is depth-bounded and mesh/council reliability collapses with N. Topology
 preview renders the chosen shape live.

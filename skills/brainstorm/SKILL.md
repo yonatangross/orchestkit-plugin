@@ -7,7 +7,7 @@ argument-hint: "[topic-or-idea]"
 disable-model-invocation: false  # #3194: true also blocked USER-typed mid-turn invocations
 user-invocable: true
 allowed-tools: "AskUserQuestion Agent Workflow Read Grep Glob Bash TaskCreate TaskUpdate TaskList TaskStop ToolSearch ExitWorktree PushNotification mcp__memory__search_nodes"
-skills: [architecture-decision-record, api-design, memory, scope-appropriate-architecture, testing-unit, testing-integration, chain-patterns, design-to-code, component-search, design-context-extract, security-patterns, database-patterns, performance, devops-deployment, competitive-analysis, user-research, browser-tools]
+skills: [testing-unit, chain-patterns, component-search, security-patterns]
 model: sonnet
 metadata:
   category: workflow-automation
@@ -337,7 +337,7 @@ Skip brainstorming when:
 | "brainstorm dashboard UI" | workflow-architect, frontend-ui-developer, **test-generator** |
 | "brainstorm RAG pipeline" | workflow-architect, llm-integrator, data-pipeline-engineer, **test-generator** |
 | "brainstorm caching strategy" | workflow-architect, backend-system-architect, frontend-performance-engineer, **test-generator** |
-| "brainstorm design system" | workflow-architect, frontend-ui-developer, design-context-extractor, component-curator, **test-generator** |
+| "brainstorm design system" | workflow-architect, frontend-ui-developer, design-system-architect, component-curator, **test-generator** |
 | "brainstorm event sourcing" | workflow-architect, event-driven-architect, backend-system-architect, **test-generator** |
 | "brainstorm pricing strategy" | workflow-architect, product-strategist, web-research-analyst, **test-generator** |
 | "brainstorm deploy pipeline" | workflow-architect, infrastructure-architect, ci-cd-engineer, **test-generator** |

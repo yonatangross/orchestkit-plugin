@@ -11,7 +11,7 @@ Commands work without them - MCPs just add extra capabilities.
 | **sequential-thinking** | Structured reasoning | None | Sonnet/Haiku subagents needing multi-step reasoning |
 | **memory** | Knowledge graph | Local file | Decisions, patterns, entities |
 | **tavily** | Web search, extract, crawl | Cloud (Tavily) | /ork:explore, /ork:implement, web-research agents |
-| **stitch** | Official Google Stitch MCP — AI design → HTML/screenshots | Cloud (Google) | /ork:design-to-code, design-context-extractor |
+| **stitch** | Official Google Stitch MCP — AI design → HTML/screenshots | Cloud (Google) | /ork:design-to-code, /ork:design-context-extract |
 | **21st-dev-magic** | React component registry (1.4M devs) | Cloud (21st.dev) | /ork:component-search, frontend-ui-developer |
 | **storybook-mcp** | Project component discovery, testing, previews via Storybook 10.3+ | Local (localhost:6006) | /ork:design-to-code, component-curator, frontend-ui-developer |
 | **notebooklm-mcp** | Google NotebookLM RAG | Cloud (Google) | External knowledge base, research synthesis, studio content |
@@ -268,7 +268,6 @@ When `TAVILY_API_KEY` is set and the Tavily MCP is enabled, agents gain access t
 | `product-strategist` | Agent | Competitive landscape with `include_domains` filtering |
 | `ai-safety-auditor` | Agent | Content extraction with injection detection |
 | `web-research-workflow` | Skill | 3-tier decision tree: WebFetch → Tavily → agent-browser |
-| `rag-retrieval` | Skill | CRAG workflow web search fallback |
 
 ### Setup
 
@@ -321,7 +320,7 @@ OrchestKit agents and skills integrate with these MCPs:
 | /ork:memory remember, /ork:memory | memory | Persist decisions across sessions |
 | /ork:release-sync, /ork:visualize-plan | notebooklm-mcp | External RAG, research, studio content |
 | Sonnet/Haiku subagents | sequential-thinking | Structured reasoning for non-Opus models |
-| /ork:design-to-code, design-context-extractor | stitch | AI design → HTML, screenshot extraction, design context |
+| /ork:design-to-code, /ork:design-context-extract | stitch | AI design → HTML, screenshot extraction, design context |
 | /ork:component-search, component-curator | 21st-dev-magic | Search + retrieve production React components |
 | /ork:design-to-code, component-curator, frontend-ui-developer | storybook-mcp | Component discovery, story previews, test verification |
 
@@ -436,7 +435,7 @@ export CLAUDE_CODE_MCP_CLIENT_KEY=/etc/ssl/claude-client.key
 claude
 ```
 
-**OrchestKit impact**: Enterprise deployments behind corporate proxies (Citrix/VDI, BYOK gateway, ZTNA) can connect to OAuth-protected MCP servers without per-flow workarounds. `.mcp.json` entries for OAuth-protected servers need no special config — the env-var-driven proxy/mTLS setup is honored end-to-end. The `mcp-patterns` SKILL.md and the `building-mcp-server-on-cloudflare` skill both reference this fix; if your customer skill warned users that "MCP OAuth bypasses HTTPS_PROXY", that caveat can be removed at our floor.
+**OrchestKit impact**: Enterprise deployments behind corporate proxies (Citrix/VDI, BYOK gateway, ZTNA) can connect to OAuth-protected MCP servers without per-flow workarounds. `.mcp.json` entries for OAuth-protected servers need no special config — the env-var-driven proxy/mTLS setup is honored end-to-end. The `building-mcp-server-on-cloudflare` skill references this fix; if your customer skill warned users that "MCP OAuth bypasses HTTPS_PROXY", that caveat can be removed at our floor.
 
 See the `agent-browser` skill for Vercel's headless browser CLI.
 

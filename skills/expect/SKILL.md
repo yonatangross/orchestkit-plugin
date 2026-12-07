@@ -9,7 +9,7 @@ context: fork
 background: false
 user-invocable: true
 allowed-tools: "AskUserQuestion Bash Read Write Edit Grep Glob Agent TaskCreate TaskUpdate TaskList ToolSearch WebFetch Monitor PushNotification mcp__memory__search_nodes"
-skills: [testing-e2e, chain-patterns, memory]
+skills: [chain-patterns]
 effort: high
 model: sonnet
 metadata:
@@ -348,12 +348,6 @@ When the dev stack is live (`dev`), saving any `.tsx`, `.jsx`, `.css`, or `.scss
 - honors `ORK_EXPECT_AUTO=0` for an env-level kill switch.
 
 Route resolution: `app/dashboard/page.tsx` → `/dashboard`, `pages/settings.tsx` → `/settings`, component / global-style edits → `/` (home as proxy). Route groups like `app/(marketing)/pricing/page.tsx` strip to `/pricing`.
-
-## ARIA snapshot recording (M125 #6)
-
-After a passing run, the `posttool/expect/snapshot-recorder` hook persists the captured ARIA tree to `.claude/state/expect-snapshots/<route-slug>/<parent-commit>.json`. Subsequent `expect <route> --diff` runs compare against the most recent prior snapshot for that route — surfaces structural regressions (added/removed buttons, label changes, hierarchy shifts) without needing a baseline screenshot.
-
-For the snapshot recorder to fire, the expect run output must contain `RUN_COMPLETED|passed`, `ROUTE|<route>`, and `ARIA|<json-summary>` tags. The agent-browser-driven flow already emits these.
 
 ## Jev step judge (opt-in, three modes)
 
