@@ -1,7 +1,7 @@
 ---
 name: component-search
 license: MIT
-compatibility: "Claude Code 2.1.332+. Optional: 21st-dev-magic MCP server."
+compatibility: "Claude Code 2.1.336+. Optional: 21st-dev-magic MCP server."
 description: "Searches the 21st.dev registry for production React components, ranked with install steps. Use when looking for a UI component or an alternative to one."
 argument-hint: "[component description]"
 context: fork
@@ -205,4 +205,3 @@ For the selected component:
 ## Related Skills
 
 - `ork:design-to-code` — Full mockup-to-component pipeline (uses this skill)
-- `ork:design-system-tokens` — Adapt components to project tokens

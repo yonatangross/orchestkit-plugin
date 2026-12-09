@@ -1,7 +1,7 @@
 ---
 name: configure
 license: MIT
-compatibility: "Claude Code 2.1.332+."
+compatibility: "Claude Code 2.1.336+."
 description: "Interactive wizard for OrchestKit settings: MCP servers, hook permissions, keybindings, presets. Use when customizing plugin behavior."
 argument-hint: "[preset-name]"
 context: inherit
@@ -83,7 +83,6 @@ Categories available:
 - test-generator
 - code-quality-reviewer
 - security-auditor
-- security-layer-auditor
 - debug-investigator
 - system-design-reviewer
 - python-performance-engineer
@@ -97,14 +96,12 @@ Categories available:
 - deployment-manager
 - git-operations-engineer
 - release-engineer
-- ai-safety-auditor
 - multimodal-specialist
 
-**Research Agents (4):**
+**Research Agents (3):**
 - web-research-analyst
 - market-intelligence
 - design-system-architect
-- demo-producer
 
 ## Step 4: Configure Hooks
 

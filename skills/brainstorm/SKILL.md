@@ -1,7 +1,7 @@
 ---
 name: brainstorm
 license: MIT
-compatibility: "Claude Code 2.1.332+. Requires memory MCP server."
+compatibility: "Claude Code 2.1.336+. Requires memory MCP server."
 description: "Design ideation with parallel agents: 10+ ideas, feasibility filter, devil's-advocate scoring, trade-offs. Use when brainstorming or comparing alternatives. Not for building or fixing code (use implement or fix-issue) or scoring a design (use assess)."
 argument-hint: "[topic-or-idea]"
 disable-model-invocation: false  # #3194: true also blocked USER-typed mid-turn invocations
@@ -20,7 +20,7 @@ metadata:
 
 # Brainstorming Ideas Into Designs
 
-Host-neutral workflow. Invoke by skill name (`brainstorm`). Claude Code slash routing, YAML hook loaders, and `.claude/chain` live in `references/claude-code.md`.
+Host-neutral workflow. Invoke by skill name (`brainstorm`). Claude Code slash routing and `.claude/chain` live in `references/claude-code.md`.
 
 Transform rough ideas into fully-formed designs through intelligent agent selection and structured exploration.
 
@@ -44,12 +44,6 @@ Full procedure + handoff-file table: `Read("references/mcp-probe-resume.md")`
 ---
 
 ## STEP 0: Project Context Discovery
-
-**Context already loaded.** Claude Code ran these loaders when it opened this skill (a fork never runs frontmatter hooks, and a body step can be skipped, #4683). Keep each `additionalContext` below in mind; there is nothing to run. A blank line means that loader had nothing to add. If you see `[shell command execution disabled by policy]` instead, run `skill/prior-decisions-loader` and `skill/brainstorm-instructions-loader` yourself, each as `echo '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{}}' | node "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs" <loader>`:
-
-!`echo '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{}}' | node "${CLAUDE_SKILL_DIR}/../../hooks/bin/run-hook.mjs" skill/prior-decisions-loader 2>/dev/null || true`
-
-!`echo '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{}}' | node "${CLAUDE_SKILL_DIR}/../../hooks/bin/run-hook.mjs" skill/brainstorm-instructions-loader 2>/dev/null || true`
 
 Before creating tasks or selecting agents, detect the project tier. This becomes the **complexity ceiling** for all downstream decisions.
 
@@ -453,17 +447,15 @@ Done means all of these hold:
 
 ## 📜 Related Skills
 
-- `ork:architecture-decision-record` - Document key decisions made during brainstorming
 - `ork:implement` - Execute the implementation plan after brainstorming completes
 - `ork:explore` - Deep codebase exploration to understand existing patterns
 - `ork:assess` - Rate quality 0-10 with dimension breakdown
 - `ork:design-to-code` - Convert brainstormed UI designs into components
 - `ork:component-search` - Find existing components before building new ones
-- `ork:competitive-analysis` - Porter's Five Forces, SWOT for product brainstorms
 
 ## Picker fallback (#1795)
 
-The picker stall reported in orchestkit#1795 was a **schema break, not a CC input bug**: questions with >4 options or a `markdown` field (the `markdown` key is not valid — the schema field is `preview`) fail `AskUserQuestion` validation, so the picker never renders. All skill questions conform to the schema (2–4 options, no `preview` on multiSelect), enforced by `tests/skills/structure/test-askuserquestion-schema.sh`. Separately, although the schema *permits* a `preview` field, current CC renders any question that uses one in a side-by-side picker layout where ↑/↓ keyboard navigation is dead (confirmed 2026-05-28). So skills now standardize on plain `label` + `description` only and no longer set `preview`. If you still hit a stall on a future CC build, `ORK_ASK_FALLBACK=text` remains as a defensive opt-in: the `lifecycle/ask-fallback-injector` hook then tells the assistant to pose options inline as a numbered list. Hook propagates globally — no per-skill edit needed.
+The picker stall reported in orchestkit#1795 was a **schema break, not a CC input bug**: questions with >4 options or a `markdown` field (the `markdown` key is not valid — the schema field is `preview`) fail `AskUserQuestion` validation, so the picker never renders. All skill questions conform to the schema (2–4 options, no `preview` on multiSelect), enforced by `tests/skills/structure/test-askuserquestion-schema.sh`. Separately, although the schema *permits* a `preview` field, current CC renders any question that uses one in a side-by-side picker layout where ↑/↓ keyboard navigation is dead (confirmed 2026-05-28). So skills now standardize on plain `label` + `description` only and no longer set `preview`. Hook propagates globally — no per-skill edit needed.
 
 ## References
 

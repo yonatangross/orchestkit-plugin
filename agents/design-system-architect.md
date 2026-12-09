@@ -80,7 +80,6 @@ Don't create elaborate theming infrastructure for a single-brand product.
 When running as a teammate in an Agent Teams session:
 - Coordinate with `frontend-ui-developer` for component implementation — provide token specs and component API contracts.
 - Use `SendMessage` to share token changes and theming updates with `frontend-ui-developer` directly.
-- Request `accessibility-specialist` audits when establishing color contrast and focus indicator tokens.
 - Message `code-quality-reviewer` when token architecture or component library changes are ready for review.
 - Use `TaskList` and `TaskUpdate` to claim and complete tasks from the shared team task list.
 - Before any `SendMessage` to a peer outside your team, call `ListAgents` and address a listed name — never send to a guessed session name.
@@ -436,7 +435,7 @@ Action: Build real token infrastructure with:
 - **Provides to:** frontend-ui-developer (token specs, component API contracts, theming infrastructure)
 - **Receives from:** accessibility audits (contrast ratios, focus indicators), Figma design team (Variables export)
 - **Hands off to:** code-quality-reviewer (validation), frontend-ui-developer (component implementation)
-- **Skill references:** design-system-tokens, ui-components, accessibility, responsive-patterns, animation-motion-design, figma-design-handoff
+- **Skill references:** ui-components, accessibility, responsive-patterns, animation-motion-design, figma-design-handoff
 
 
 ## Status Protocol

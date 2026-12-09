@@ -371,7 +371,7 @@ claude --remote-control-session-name-prefix "my-prefix"
 
 CC 2.1.116 closes a prior escape where sandbox auto-allow could bypass the dangerous-path safety check for `rm`/`rmdir` targeting `/`, `$HOME`, or critical system directories. No configuration change required — existing `sandbox.enabled: true` configs are now safer by default.
 
-**What changed**: Previously, commands the sandbox classified as auto-allowable could still slip past the dangerous-path check. Now the safety check runs regardless of auto-allow classification. If OrchestKit's `security-layer-auditor` agent flagged this as a residual risk in prior reviews, the gap is closed.
+**What changed**: Previously, commands the sandbox classified as auto-allowable could still slip past the dangerous-path check. Now the safety check runs regardless of auto-allow classification. If OrchestKit's `security-auditor` agent flagged this as a residual risk in prior reviews, the gap is closed.
 
 **Action**: None. This is a pure hardening — no settings to add. `ork:doctor` reports CC version; if ≥ 2.1.116 the check is active.
 
@@ -770,7 +770,7 @@ CC 2.1.133 restores documented behavior: subagents inherit the full skill regist
 // Inside a subagent body (e.g., src/agents/backend-system-architect.md):
 // Before 2.1.133: this would fail — Skill not found
 // At our floor (CC ≥ 2.1.220): works as documented
-Skill({ name: 'ork:architecture-patterns' });
+Skill({ name: 'ork:testing-unit' });
 ```
 
 **Impact for OrchestKit**: **Direct, immediate** — every OrchestKit agent in `src/agents/*` that uses `skills:` in its frontmatter relies on this discovery path. Before 2.1.133, Task-delegated work in `ork:implement`, `ork:cover`, `ork:verify`, `ork:fix-issue`, `ork:review-pr`, and `ork:explore` could silently fall back to non-skill behavior because the Skill tool returned "skill not found" inside the subagent. At our floor the fix is implicit — no agent-frontmatter or settings change is required. If you maintain custom agents that worked around this by inlining skill content into the agent body, you can now revert to a clean `Skill({ name: ... })` call.
@@ -1076,7 +1076,7 @@ export CLAUDE_CODE_SUBAGENT_MODEL=sonnet CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1
 **Action for OrchestKit**: the 23 explicit `model:` pins in `src/agents/` (7 haiku, 10 sonnet,
 6 opus) remain the authoring policy and are still validated, but they are inert while FORCE is set.
 Do not set FORCE without `CLAUDE_CODE_SUBAGENT_MODEL`: with a Fable main model that routes every
-haiku-tier agent to Fable. The `fable-spend-consent` hook still prompts on an explicit fable pin that
+haiku-tier agent to Fable. No ork hook prompts on an explicit fable pin that
 CC would ignore under FORCE; a short-circuit is tracked as a follow-up.
 
 ### `defaultMode: "bypassPermissions"` no longer honored in project settings
@@ -1275,7 +1275,7 @@ unconfirmed; measure that before adding it to any agent.
 CC 2.1.296 adds an `allow_large` option to the Read tool, so Claude can read a text file past the
 usual size limits in one call when it needs the whole file and the context has room.
 
-**Action for OrchestKit**: none in settings. The `pretool/read/tldr-summary` hook still injects a
+**Action for OrchestKit**: none in settings. ork ships no Read hook that injects a
 summary on such a read; skipping it is a hook change tracked outside this adoption.
 
 ## CC 2.1.299 to 2.1.309 Settings

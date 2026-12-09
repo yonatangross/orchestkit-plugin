@@ -79,11 +79,11 @@ the script:
 
 | Pattern | What it is | ork flow that uses it |
 |---------|-----------|------------------------|
-| **Classify-and-act** | a classifier routes work before doing it | `ci-debug` (10-pattern classifier), `errors` |
+| **Classify-and-act** | a classifier routes work before doing it | `ci-debug` (10-pattern classifier) |
 | **Fan-out-synthesize** | split → parallel agent per piece → merge (barrier) | `explore`; the drift re-audit |
 | **Adversarial verification** | a separate, blind agent refutes each finding | `assess` Ph 2.5, `review-pr` Ph 4.5; `shared/rules/adversarial-refutation.md` |
 | **Generate-and-filter** | generate N ideas → filter by rubric/verify → dedup | `brainstorm` (divergent → keep/discard) |
-| **Tournament** | pairwise comparison beats absolute scoring | *gap* — `competitive-analysis` uses absolute scores |
+| **Tournament** | pairwise comparison beats absolute scoring | *gap* — no skill uses it yet |
 | **Loop-until-done** | spawn until a stop condition (K dry rounds) | `cover` (bounded heal); `ci-sentinel` could loop-until-dry |
 
 ## Who holds the plan
@@ -155,8 +155,7 @@ both ways, Δ0) — the authoring default is.
 | Genuinely cross-domain, mixed, or glue stages | omit — with a comment saying why |
 
 Use the namespaced registry name (`ork:x`) — bare names fail to resolve at dispatch (#2371).
-The `workflow-agenttype-advisor` hook nudges any inline script whose stages are not fully
-typed (partial typing no longer mutes it), and flags typed names that do not resolve.
+Nothing checks this for you: set `agentType` on every stage of an inline script.
 
 Committed example: `heal-loop.js` runs both its test-run and repair stages as
 `ork:test-generator`.

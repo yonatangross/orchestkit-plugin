@@ -1,7 +1,7 @@
 ---
 name: product-frameworks
 license: MIT
-compatibility: "Claude Code 2.1.332+."
+compatibility: "Claude Code 2.1.336+."
 description: "Product management frameworks: business cases, market analysis, go/no-go strategy, prioritization, OKRs/KPIs, personas, PRDs, user research. Use when building ROI projections, competitive analysis, RICE scoring, OKR trees, personas, PRDs or usability tests."
 user-invocable: false
 disable-model-invocation: true
@@ -92,7 +92,7 @@ Structured JSON output formats for consistent deliverables. Load: `Read("referen
 
 ## Related Skills
 
-- `ork:business-case`, `ork:market-sizing`, `ork:competitive-analysis`, `ork:write-prd` - focused skills for one area each; prefer them when a request fits a single area
+- `ork:business-case`, `ork:write-prd` - focused skills for one area each; prefer them when a request fits a single area
 - `ork:assess` - Assess project complexity and risks
 - `ork:brainstorm` - Generate product ideas and features
 

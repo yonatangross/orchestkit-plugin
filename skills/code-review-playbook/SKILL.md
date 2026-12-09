@@ -2,16 +2,10 @@
 name: code-review-playbook
 disable-model-invocation: true
 license: MIT
-compatibility: "Claude Code 2.1.332+."
+compatibility: "Claude Code 2.1.336+."
 description: "Review process, conventional comments, language checklists and feedback templates. Use when reviewing code or standardizing review practice. To review a PR end to end, use review-pr."
 context: inherit
 user-invocable: false
-hooks:
-  PostToolUse:
-    - matcher: "Write|Edit"
-      hooks:
-        - type: command
-          command: "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs skill/pattern-consistency-enforcer"
 effort: low
 model: haiku
 metadata:
@@ -196,7 +190,6 @@ Use the built-ins for fast diff-scoped passes; use `ork:review-pr` for the multi
 
 ## Related Skills
 
-- `ork:architecture-patterns` - Enforce testing and architectural best practices during code review
 - `ork:security-patterns` - Auth, input validation, and OWASP patterns to complement manual review
 - `ork:testing-unit` - Unit testing patterns to verify during review
 

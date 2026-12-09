@@ -2,7 +2,7 @@
 name: github-operations
 disable-model-invocation: true
 license: MIT
-compatibility: "Claude Code 2.1.332+. Requires gh CLI."
+compatibility: "Claude Code 2.1.336+. Requires gh CLI."
 description: "gh CLI and REST patterns for issues, PRs, milestones and Projects v2. Use when managing GitHub issues, PRs or projects."
 user-invocable: false
 metadata:
@@ -73,7 +73,7 @@ gh issue edit 123 --add-label "high" --milestone "v2.0"
 
 ```bash
 # Create PR with reviewers
-gh pr create --title "feat: Add search" --body "..." --base dev --reviewer @teammate
+gh pr create --title "feat: Add search" --body "..." --reviewer @teammate
 
 # Watch CI status and auto-merge
 gh pr checks 456 --watch
@@ -263,7 +263,6 @@ The old `gh-sub-issue` third-party extension still works but is superseded. Grap
 - `ork:create-pr` - Create pull requests with proper formatting and review assignments
 - `ork:review-pr` - Comprehensive PR review with specialized agents
 - `ork:commit` - Stacked-PR workflow and rebase coordination live in `src/skills/commit/rules/` (`stacked-pr-workflow`, `stacked-pr-rebase`). There is no `stacked-prs` skill.
-- `ork:issue-progress-tracking` - Automatic issue progress updates from commits
 
 ## Key Decisions
 

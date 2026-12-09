@@ -1,18 +1,11 @@
 ---
 name: quality-gates
 license: MIT
-compatibility: "Claude Code 2.1.332+."
+compatibility: "Claude Code 2.1.336+."
 description: "Task complexity scoring (1-5), escalation when stuck, and best-practice checks. Use before complex tasks or after repeated failed attempts."
 user-invocable: false
 disable-model-invocation: true
 effort: high
-hooks:
-  PreToolUse:
-    - matcher: "Read"
-      hooks:
-        - type: command
-          command: "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs skill/quality-baseline-loader"
-          once: true
 metadata:
   owner-agent: "code-quality-reviewer"
   category: document-asset-creation
@@ -104,7 +97,6 @@ This skill wraps generic quality-gate practice and keeps only the OrchestKit del
 | Score dimensions, weights, grade thresholds | `references/unified-scoring-framework.md` |
 | LLM-as-judge, G-Eval, aspect scoring, metric APIs | `ork:testing-llm` |
 | Requirements completeness, acceptance criteria templates | `ork:write-prd` |
-| Test standards enforced as part of a gate | `ork:architecture-patterns` |
 | Repo metrics for a gate input (files, LOC, tests, churn) | `scripts/analyze-codebase.sh` in this skill |
 | LangGraph conditional routing for a gate node | https://langchain-ai.github.io/langgraph/ |
 | FastAPI error responses for a failed gate | https://fastapi.tiangolo.com/tutorial/handling-errors/ |
@@ -243,7 +235,6 @@ Track success/failure patterns across projects to prevent repeating mistakes and
 ## Related Skills
 
 - `ork:scope-appropriate-architecture` - Project tier detection that feeds YAGNI gate
-- `ork:architecture-patterns` - Enforce testing standards as part of quality gates
 - `ork:testing-llm` - LLM-as-judge patterns for quality validation (DeepEval, RAGAS)
 
 ## Key Decisions

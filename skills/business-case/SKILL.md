@@ -1,6 +1,6 @@
 ---
 name: business-case
-compatibility: "Claude Code 2.1.332+"
+compatibility: "Claude Code 2.1.336+"
 description: "ROI, NPV, IRR, payback and TCO for investment decisions. Use when building a financial justification, cost-benefit or build-vs-buy analysis."
 user-invocable: false
 disable-model-invocation: false
@@ -148,8 +148,6 @@ Key hidden costs to never omit:
 
 ## Related Skills
 
-- `ork:market-sizing` — Size the opportunity before building the business case
-- `ork:competitive-analysis` — Assess competitive context and moat for the investment
 - `ork:product-frameworks` — Full product strategy toolkit (prioritization, OKRs, personas)
 
 ---

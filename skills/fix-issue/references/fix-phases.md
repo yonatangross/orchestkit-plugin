@@ -12,7 +12,7 @@ gh pr list --search "issue:$ARGUMENTS"
 gh issue view $ARGUMENTS --comments
 ```
 
-**Start Work ceremony** (from `issue-progress-tracking`): move issue to in-progress, comment on issue, ensure branch is named `issue/N-description`.
+**Start Work ceremony**: move issue to in-progress, comment on issue, ensure branch is named `issue/N-description`.
 
 ---
 
@@ -316,5 +316,5 @@ Root cause: [one line]
 Prevention: [recommendation]"
 
 git push -u origin issue/$ARGUMENTS-fix
-gh pr create --base dev --title "fix(#$ARGUMENTS): [description]"
+gh pr create --title "fix(#$ARGUMENTS): [description]"
 ```

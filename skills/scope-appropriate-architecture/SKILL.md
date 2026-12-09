@@ -2,7 +2,7 @@
 name: scope-appropriate-architecture
 disable-model-invocation: true
 license: MIT
-compatibility: "Claude Code 2.1.332+"
+compatibility: "Claude Code 2.1.336+"
 description: "Classifies a project into 6 tiers to right-size its architecture and prevent over-engineering. Use when choosing patterns for a project's scope."
 user-invocable: false
 context: inherit
@@ -147,7 +147,6 @@ The detected tier is passed as context to constrain downstream decisions.
 - `ork:brainstorm` - Uses tier detection in Phase 0 to constrain ideas
 - `ork:implement` - Uses tier detection in Step 0 to constrain architecture
 - `ork:quality-gates` - YAGNI gate references this skill's tier matrix
-- `ork:architecture-patterns` - Architecture validation (constrained by tier)
 
 ---
 

@@ -58,7 +58,7 @@ Run a script only when this prints `ORK_PLUGIN_DIR=<dir>`, and use that `<dir>` 
 
 # Fix Issue
 
-Host-neutral workflow. Invoke by skill name (`fix-issue`). Claude Code slash routing, YAML hook loaders, and `.claude/chain` live in `skills/fix-issue/references/claude-code.md`.
+Host-neutral workflow. Invoke by skill name (`fix-issue`). Claude Code slash routing and `.claude/chain` live in `skills/fix-issue/references/claude-code.md`.
 
 Systematic issue resolution with hypothesis-based root cause analysis, similar issue detection, and prevention recommendations.
 
@@ -489,14 +489,13 @@ Done means all of these hold:
 - `ork:commit` - Commit issue fixes
 - `debug-investigator` - Debug complex issues
 - `browser-tools` - Visual inspection with agent-browser + Portless
-- `ork:issue-progress-tracking` - Auto-updates from commits
 - `ork:memory remember` - Store lessons learned
 
 > **Session recovery (CC 2.1.108+):** After idle periods or interruptions, use `/recap` to restore conversational context alongside checkpoint-resume state. Enabled by default since CC 2.1.110 (even with telemetry disabled).
 
 ## Picker fallback (#1795)
 
-If the `AskUserQuestion` picker stalls (schema break, not a CC input bug — orchestkit#1795, now guarded by tests/skills/structure/test-askuserquestion-schema.sh), set `ORK_ASK_FALLBACK=text` before starting CC. The `lifecycle/ask-fallback-injector` hook injects a reminder telling the assistant to pose options inline as a numbered list and ask the user to reply with the option number.
+If the `AskUserQuestion` picker stalls (schema break, not a CC input bug, orchestkit#1795, guarded by tests/skills/structure/test-askuserquestion-schema.sh), pose the options inline as a numbered list and ask the user to reply with the option number.
 
 ## References
 

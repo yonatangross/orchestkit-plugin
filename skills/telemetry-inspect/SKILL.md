@@ -2,7 +2,7 @@
 name: telemetry-inspect
 disable-model-invocation: true
 license: MIT
-compatibility: "Claude Code 2.1.332+."
+compatibility: "Claude Code 2.1.336+."
 description: "Read-only check of this project's OrchestKit telemetry files: write counts, sizes, schema locks, growth and orphans. Use when verifying the observability pipeline or hunting a missing writer."
 argument-hint: "[--session <id>] [--json]"
 context: inherit
@@ -18,6 +18,8 @@ metadata:
   complexity: "low"
   tags: "telemetry, observability, diagnostics, metrics, session, health, schema, inspection"
 ---
+
+> Since the 2026-12-08 hook cut, ork writes only `hook-timing.jsonl` (from the hook runner). The agent, skill and session files below stop growing; read them as history.
 
 # telemetry-inspect
 

@@ -1,7 +1,7 @@
 ---
 name: assess
 license: MIT
-compatibility: "Claude Code 2.1.332+. Requires memory MCP server."
+compatibility: "Claude Code 2.1.336+. Requires memory MCP server."
 description: "Rates code, designs or approaches 0-10 across quality dimensions with pros, cons and fixes. Use when evaluating or comparing options. Not for fixing or building (use implement or fix-issue), PR review (use review-pr) or running tests (use verify)."
 user-invocable: true
 allowed-tools: "AskUserQuestion Read Write Grep Glob Agent Workflow TaskCreate TaskUpdate TaskList ToolSearch mcp__memory__search_nodes Bash"
@@ -9,13 +9,6 @@ skills: [chain-patterns]
 argument-hint: "[code-path-or-topic] [--render=markdown|json-render|both] [--effort=low|medium|high|xhigh]"
 effort: high
 model: sonnet
-hooks:
-  PreToolUse:
-    - matcher: "Read"
-      hooks:
-        - type: command
-          command: "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs skill/assessment-baseline-loader"
-          once: true
 metadata:
   category: document-asset-creation
   mcp-server: memory
@@ -27,7 +20,7 @@ metadata:
 
 # Assess
 
-Host-neutral workflow. Invoke by skill name (`assess`). Claude Code slash routing, YAML hook loaders, and `.claude/chain` live in `references/claude-code.md`.
+Host-neutral workflow. Invoke by skill name (`assess`). Claude Code slash routing and `.claude/chain` live in `references/claude-code.md`.
 
 Comprehensive assessment skill for answering "is this good?" with structured evaluation, scoring, and actionable recommendations.
 

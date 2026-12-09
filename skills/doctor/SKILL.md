@@ -1,7 +1,7 @@
 ---
 name: doctor
 license: MIT
-compatibility: "Claude Code 2.1.332+ for xhigh effort warning (Category 14); earlier versions skip that check."
+compatibility: "Claude Code 2.1.336+. The xhigh effort warning (Category 14) needs 2.1.111+, which the floor covers."
 description: "Diagnoses OrchestKit and project health: manifests, hooks, skills, agents, MCP servers, CC version and permissions, with severity and remedies. Use for doctor checks or pre-release health. Not CC's built-in /doctor."
 argument-hint: "[--verbose]"
 context: inherit
@@ -11,13 +11,6 @@ allowed-tools: "Bash Read Grep Glob AskUserQuestion Write"
 skills: [configure]
 effort: low
 model: haiku
-hooks:
-  PreToolUse:
-    - matcher: "Bash"
-      hooks:
-        - type: command
-          command: "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs skill/doctor-env-snapshot"
-          once: true
 metadata:
   category: document-asset-creation
   version: "3.3.0"
@@ -28,7 +21,7 @@ metadata:
 
 # OrchestKit Health Diagnostics
 
-Host-neutral workflow. Invoke by skill name (`doctor`). Claude Code slash routing, YAML hook loaders, and `.claude/chain` live in `references/claude-code.md`.
+Host-neutral workflow. Invoke by skill name (`doctor`). Claude Code slash routing and `.claude/chain` live in `references/claude-code.md`.
 
 ## Argument Resolution
 

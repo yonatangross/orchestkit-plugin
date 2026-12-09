@@ -1,7 +1,7 @@
 ---
 name: create-pr
 license: MIT
-compatibility: "Claude Code 2.1.332+. Requires memory MCP server, gh CLI."
+compatibility: "Claude Code 2.1.336+. Requires memory MCP server, gh CLI."
 description: "Opens a PR after pre-flight checks (tests, lint, types, security) with a conventional title and body. Use only when asked for this skill; an everyday gh pr create stays plain tooling."
 argument-hint: "[title]"
 context: fork
@@ -370,7 +370,7 @@ Done means all of these hold:
 
 ## Picker fallback (#1795)
 
-If the `AskUserQuestion` picker stalls (schema break, not a CC input bug — orchestkit#1795, now guarded by tests/skills/structure/test-askuserquestion-schema.sh), set `ORK_ASK_FALLBACK=text` before starting CC. The `lifecycle/ask-fallback-injector` hook injects a reminder telling the assistant to pose options inline as a numbered list and ask the user to reply with the option number.
+If the `AskUserQuestion` picker stalls (schema break, not a CC input bug, orchestkit#1795, guarded by tests/skills/structure/test-askuserquestion-schema.sh), pose the options inline as a numbered list and ask the user to reply with the option number.
 
 ## References
 

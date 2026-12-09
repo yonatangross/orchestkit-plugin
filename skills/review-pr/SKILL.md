@@ -1,7 +1,7 @@
 ---
 name: review-pr
 license: MIT
-compatibility: "Claude Code 2.1.332+. Requires memory MCP server, gh CLI."
+compatibility: "Claude Code 2.1.336+. Requires memory MCP server, gh CLI."
 description: "Reviews a PR, branch or diff range with parallel agents (quality, security, tests, architecture, performance) and gives an approve or request-changes verdict. Use before merging. Not for design scores (use assess)."
 argument-hint: "[pr-number-or-branch] [--post] [--post-verdict]"
 user-invocable: true
@@ -13,10 +13,12 @@ hooks:
       hooks:
         - type: command
           command: "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs skill/review-post-gate"
+          onFailure: block
     - matcher: "Write|Edit|NotebookEdit|mcp__.*"
       hooks:
         - type: command
           command: "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs skill/review-post-gate"
+          onFailure: block
 metadata:
   category: workflow-automation
   mcp-server: memory
@@ -29,14 +31,12 @@ metadata:
 # Review PR
 
 Host-neutral workflow. Invoke by skill name (`review-pr`). Claude Code slash routing, YAML hook loaders, and `.claude/chain` live in `references/claude-code.md`.
-
 Deep code review using 6-7 parallel specialized agents.
 
 ## Quick Start
 
 ```bash
-review-pr 123
-review-pr feature-branch
+review-pr 123   # or a branch name, e.g. review-pr feature-branch
 ```
 
 > **Opus 5.5**: Parallel agents use native adaptive thinking for deeper analysis. Complexity-aware routing matches agent model to review difficulty.
