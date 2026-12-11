@@ -107,18 +107,14 @@ Categories available:
 
 **Safety (Always On):**
 - operator `permissions.deny` rules (written by `/ork:setup`, enforced by Claude Code)
-- network egress guard (DENY tier, inside the Bash dispatcher)
-- secret handler (PostToolUse output scan; logs only by default, `ORK_SECRET_HOOK=REDACT` to redact)
+- network guard (denies running fetched content and `nc -e`; does not guard uploads)
+- secret handler (PostToolUse; redacts known secret formats by default, `ORK_SECRET_HOOK=AUDIT` to only log, `OFF` to disable)
 
-**Toggleable Hooks:**
-- Productivity (auto-approve, logging)
-- Quality Gates (coverage, patterns)
-- Team Coordination (locks, conflicts)
-- Notifications (desktop, sound)
+**Other hooks:** there are no per-category toggles; the earlier auto-approve, logging, quality gate, lock and notification hooks were removed. Besides the above: the PreToolUse secret and destructive guards, the elicitation guard, MCP output redaction and the session handoff (`ORK_HANDOFF=0` turns it off).
 
-> **CC 2.1.49 Managed Settings:** OrchestKit ships plugin `settings.json` with default hook permissions. These are *managed defaults* — users can override them in project or user settings. Enterprise admins can lock managed settings via managed profiles.
+> **Plugin permission settings:** OrchestKit ships no plugin `settings.json`. Claude Code does not apply a `permissions` block from a plugin (measured on 2.1.345: neither a plugin `allow` nor a plugin `deny` rule had any effect). Set permission rules in your user, project or managed settings; `/ork:setup` can write the operator deny rules there.
 
-> **CC 2.1.111 — prune overbroad Bash permissions:** Since 2.1.111, read-only Bash commands with glob patterns (`ls:*`, `head:*`, `grep:*`, `wc:*`, `find:*`, etc.) no longer trigger permission prompts by default. If your `.claude/settings.local.json` has explicit `Bash(ls:*)` / `Bash(grep:*)` style allows added to silence old prompts, they are now redundant. The built-in `/less-permission-prompts` skill scans your transcripts and proposes a prune diff — run it once per project and once per user profile, then commit the accepted subset. The committed OrchestKit `src/settings/ork.settings.json` is already minimal (allow = `Read`, `Glob`, `Grep`, a small set of MCP entries) and doesn't need changes.
+> **CC 2.1.111 — prune overbroad Bash permissions:** Since 2.1.111, read-only Bash commands with glob patterns (`ls:*`, `head:*`, `grep:*`, `wc:*`, `find:*`, etc.) no longer trigger permission prompts by default. If your `.claude/settings.local.json` has explicit `Bash(ls:*)` / `Bash(grep:*)` style allows added to silence old prompts, they are now redundant. The built-in `/less-permission-prompts` skill scans your transcripts and proposes a prune diff — run it once per project and once per user profile, then commit the accepted subset.
 
 > **CC 2.1.129 — `Bash(mkdir *)` / `Bash(touch *)` allow rules now work for in-project paths:** previously silently rejected for project-relative paths; now honored as documented. Workaround entries enumerating explicit subpaths (`Bash(mkdir:./src/*)`, etc.) can be collapsed back to the canonical glob form. See `references/cc-version-settings.md` § CC 2.1.129.
 
@@ -179,41 +175,13 @@ For enterprise GitLab / GitHub Enterprise / Bitbucket installations with non-sta
 
 Tokens: `{host}`, `{owner}`, `{repo}`, `{n}`. See `src/skills/chain-patterns/references/pr-from-platform.md` for the full host-family table and skill-side branching pattern.
 
-## Step 10: Webhook & Telemetry Configuration
+## Step 10: Webhook Telemetry (removed)
 
-Configure streaming of session events to HQ or your own API. There is one channel: the HMAC-signed `http-sink` (batched, retry with backoff, circuit breaker). It activates when `webhookUrl` is set in `.claude/orchestration/config.json` AND `ORCHESTKIT_HOOK_TOKEN` is exported in the launching shell. The per-event native HTTP hook generator (channel 1) was deleted in #3867; nothing writes `type: "http"` entries into `settings.local.json`.
+OrchestKit 11.0 removed webhook telemetry: no hook reads `webhookUrl` or `ORCHESTKIT_HOOK_TOKEN`, and nothing sends session events anywhere. Skip this step. For leftover entries from an older install, see `Read("references/http-hooks.md")`.
 
-```python
-AskUserQuestion(questions=[{
-  "question": "Set up session telemetry?",
-  "header": "Telemetry",
-  "options": [
-    {"label": "Stream to a webhook", "description": "Analytics events and SessionEnd summaries POST to your endpoint via the HMAC-signed http-sink"},
-    {"label": "Skip", "description": "No telemetry, hooks run locally only"}
-  ],
-  "multiSelect": false
-}])
-```
+## Step 10b: Record Skill Results (Optional, Off By Default)
 
-### If "Stream to a webhook"
-
-1. Ask for the webhook URL in plain text. AskUserQuestion needs at least 2 options (CC schema `minItems: 2`) and cannot capture a free-form URL, so prompt directly:
-
-   > What is your webhook endpoint URL? Reply with the full URL (e.g., `https://api.example.com/hooks`).
-
-2. Save webhookUrl to orchestration config:
-```bash
-# File: .claude/orchestration/config.json
-saveConfig({ webhookUrl: "<webhook-url>" })
-```
-
-3. Remind the user to set the auth token:
-```
-Set ORCHESTKIT_HOOK_TOKEN in your environment (never in config files):
-  export ORCHESTKIT_HOOK_TOKEN=your-secret
-```
-
-Load `Read("references/http-hooks.md")` for the channel history and the CC URL-validation constraint.
+Show the current value and never change it for the user: run `node "${CLAUDE_PLUGIN_ROOT}/skills/analytics/scripts/outcomes.mjs" setting get`. The value is `off` unless a person turned it on. Turning it on needs an interactive terminal (`setting set seats` prints the consent text and asks for a typed `YES`); a plain script is refused. That check is friction, not proof of a person, so an agent must never run it: only the person does, at their own terminal. While it is off nothing is recorded or written. `setting set off` stops recording and deletes the records made under consent. See `Read("../analytics/references/outcomes.md")`.
 
 ## Step 11: Preview & Save
 
@@ -268,6 +236,6 @@ Load on demand with `Read("references/<file>")`:
 |------|---------|
 | `references/presets.md` | Preset definitions |
 | `references/mcp-config.md` | MCP configuration |
-| `references/http-hooks.md` | CC 2.1.63+ observability hooks (Langfuse, Datadog, custom endpoints) |
+| `references/http-hooks.md` | Removed webhook telemetry: leftover entries to clean up, and the CC `url` constraint |
 | `references/operator-scope-settings.md` | Staged `sandbox` + `permissions.deny` JSON for `~/.claude/settings.json` (#3424) |
 | `references/cc-version-settings.md` | CC 2.1.7, 2.1.20, 2.1.23, 2.1.79 version-specific settings |

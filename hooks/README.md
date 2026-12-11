@@ -2,7 +2,9 @@
 
 ## Overview
 
-Only harm prevention is registered: checks that can refuse a call (secrets, destructive commands with no undo, fetched code and exfiltration, a clean install through a symlinked tree), a headless deferral, an elicitation guard, the review-pr post gate, and two hooks that rewrite output. Advice, context injection, nudges, telemetry and style checks belong in a skill.
+Only harm prevention is registered: checks that can refuse a call (secrets, destructive commands with no undo, running fetched code, a clean install through a symlinked tree), a headless deferral, an elicitation guard, the review-pr post gate, and two hooks that rewrite output. Advice, context injection, nudges, telemetry and style checks belong in a skill.
+
+Uploads are not guarded: no hook judges an upload by its destination or content. The controls for that are the operator's sandbox settings in [operator-scope-settings.md](../skills/configure/references/operator-scope-settings.md).
 
 | Event | Matcher | Hook id | What it does |
 |---|---|---|---|
@@ -29,7 +31,7 @@ A preload cannot be stopped from inside the runner: `--require`, `--import` or a
 Gaps that are known and not closed. Each is a limit of what the hooks read, not a promise they keep.
 
 - The destructive and secret guards are a backstop. A delete through a variable, `xargs`, `find -delete` or a script file is not seen.
-- The fetched-code denial does not see `sh -c` or `python3 -c` around a fetch, `env sh`, an interactive shell on `/dev/tcp`, a `mkfifo` plus `nc` reverse shell or `socat`.
+- The fetched-code denial does not see `sh -c` or `python3 -c` around a fetch, `env sh`, an interactive shell on `/dev/tcp`, a `mkfifo` plus `nc` reverse shell or `socat`. A script downloaded and then run (`curl -o x.sh URL && sh x.sh`) is not seen either.
 - Headless deferral tries each pattern against the whole command and against every command in it: each line and each `;`, `&&`, `||` or `|` part, past assignments and wrappers such as `sudo`, plus the nested content it can read, so a deferred command on a later line, after `cd dir &&`, or inside `$(...)`, backticks, `bash -c` (also `sh`, `zsh`, `dash`, `ksh`, `ash`), `eval` arguments, an `xargs` child, or a heredoc or here-string when the command also runs a shell, is held. A lookup (`command -v docker`, `type`, `which`, `hash`) is not a run and is not held. A command that runs text which is not in it (`eval "$(ssh-agent -s)"`, `bash -c "$CMD"`, `xargs $CMD`, or `bash -c` nested five levels deep) is held as a whole: nothing can be matched against what will run, so it fails closed, and a headless run that does this needs a person. All of this was unheld on main, where a pattern was matched against the whole command only. These still run unheld, each pinned by a test in `src/__tests__/permission/headless-defer.test.ts` ("known gap, still unheld"):
   - a flag between the program and its subcommand, so `git -C . push --force origin main` and `terraform -chdir=dir apply` are not matched by a pattern written without the flag;
   - an option after the arguments that the default patterns expect first: `git push origin main --force`, and a plus refspec such as `git push origin +main`;
@@ -39,6 +41,12 @@ Gaps that are known and not closed. Each is a limit of what the hooks read, not 
 - Headless detection reads `CLAUDE_CODE_ENTRYPOINT`, which is not in the public hook docs: a plain `claude -p` run on 2.1.339 sets `sdk-cli` (measured) and an interactive session sets `cli`. `sdk-ts` and `sdk-py` are matched because the binary lists them with `sdk-cli`; they were not run. `CLAUDE_HEADLESS` and `CLAUDE_NONINTERACTIVE` still count when set.
 - `ORCHESTKIT_DEFER_TOOLS` only adds deferral patterns. A pattern over 256 characters or with more than 16 wildcards is ignored, with a warning in the hook log. Matching is O(pattern length x command length).
 - The review gate reads path variables (`XDG_CONFIG_HOME`, `GIT_CONFIG_*`, `ZDOTDIR`, `BASH_ENV`) to decide where a review command may read or write; they were not probed for a repo-set value.
+
+## Node version
+
+The hooks run on the user's own `node`. The floor is Node 16 (`MIN_NODE_MAJOR` in `bin/run-hook.mjs`, `engines.node` in `package.json`, and the CI step that runs `tests/hooks/node-floor-smoke.mjs` on it; `src/__tests__/bin/run-hook-node-floor.test.ts` fails when they disagree). Measured 2026-12-09 (#5682): every registered hook decides correctly on Node 16.0.0, 16.20.2, 18.0.0, 20 and 22, and all 229 egress deny commands deny on 16, 18 and 22. Node 16 is the lowest version tried (Node 14 has no build for the measuring machine), and the hook suite itself runs on 22 because vitest needs a newer Node. The old claim of Node 22.5 came from `node:sqlite`, which the current bundles do not import.
+
+On a Node below the floor the runner prints one message and a security hook blocks the call (exit 2, the same fail-closed rule as a missing bundle); a hook that is not a guard is skipped. Check a machine with `node tests/hooks/node-floor-smoke.mjs`.
 
 ## Layout
 
@@ -65,6 +73,8 @@ Refuse with `outputDeny` or `outputAsk`, never `continue:false`. `bin/run-hook.m
 The committed bundles (`dist/`, `plugins/ork/hooks/dist/`) must carry every handler `hooks.json` registers, because the `ork-alpha` channel installs `plugins/ork` straight from main. `node scripts/check-committed-bundles.mjs` fails CI when they do not. A change to `hooks.json` or a handler is rebuilt (`npm run build`) and committed with its bundles.
 
 ## Registry changelog (archived from hooks.json description, 2026-07-18)
+
+(count 6 to 10, 2026-12-09, operator pick, automatic session handoff): `bin/handoff.mjs` is registered on SessionStart (`inject`), SessionEnd, PreCompact and Stop (`write`). It is a standalone script, not a bundle handler, because `dist/` is release-owned. It writes `<git-dir>/ork-handoff.md` (branch, head sha, dirty file names, last 5 commit subjects, open task titles, session id, transcript path), never an env value or file content, with no network and no model call. Writes are atomic and timestamped, an older write is skipped, Stop writes only when branch, sha or the dirty list changed, and a write that cannot read its state in about 200 ms is skipped. SessionStart prints one line, only for a handoff under 24 hours old on the same branch. Opt out with `ORK_HANDOFF=0`. SIGKILL skips SessionEnd (measured on Claude Code 2.1.340), which is why Stop writes too; SIGHUP and SIGTERM do run SessionEnd. Reader: `/ork:memory resume`.
 
 (count 129 to 6, 2026-12-08, brutal cut): registered: `pretool/guards` (new `secret-guard` and `destructive-guard`, plus the kept `network-egress-guard`, `npm-ci-symlink-guard` and `headless-defer` run in the same process), `elicitation/elicitation-guard`, `skill/review-post-gate` (review-pr frontmatter, two entries), `posttool/secret-handler` (now masks by default and keeps the tool's output shape; the old plain string replacement did not match it) and `posttool/mcp-output-transform`. Removed: every SessionStart, SessionEnd, Stop, subagent, prompt, permission and task hook, the telemetry forwarder, the context loaders, the one-process tool dispatchers, the advisory and nudge members of the Bash and Write dispatchers, `task/fable-spend-consent`, `mcp/memory-validator`, `write-edit/content-secret-scanner` (replaced by `secret-guard`, same patterns, MDX scanned) and the PermissionRequest auto-approvers. A command a guard cannot read still allows; a security hook whose bundle is missing, broken or without its handler now blocks (exit 2). `scripts/check-committed-bundles.mjs` gates the committed bundles against `hooks.json`.
 

@@ -166,7 +166,7 @@ TaskUpdate(taskId="2", status="completed")    # When done
 
 ## Phase 1: Gather PR Information
 
-> **Rate limits:** the `gh` calls below can hit GitHub's API rate limit on very active repos. When the Bash tool surfaces a rate-limit hint, **stop and wait for reset** — do not retry in a loop. See `ork:github-operations` for the full guidance.
+> **Rate limits:** the `gh` calls below can hit GitHub's API rate limit on very active repos. When the Bash tool surfaces a rate-limit hint, **stop and wait for reset** — do not retry in a loop.
 
 > **Multi-host (M122):** `--from-pr` accepts GitLab MR, Bitbucket PR, and GitHub Enterprise URLs. Detect the host family from the PR URL and branch on it for the right CLI:
 >
@@ -228,9 +228,8 @@ Phase 3 runs as one Workflow call; only the Agent tool fallback launches the rev
 **CC auto-discovers skills** -- no manual loading needed!
 
 Relevant skills activated automatically:
-- `code-review-playbook` -- Review patterns, conventional comments
 - `security-patterns` -- OWASP, secrets, input validation
-- `testing-unit`, `testing-e2e`, `testing-integration` -- Test adequacy, coverage gaps, rule matching
+- `testing-unit`, `testing-e2e` -- Test adequacy, coverage gaps, rule matching
 
 ## Phase 2.5: /ultrareview Gate (asked BEFORE the review call)
 
@@ -413,12 +412,6 @@ Review dir must contain `review-output.json` (with `verdict`, `repo`, `pr_number
 Mirrors the `assess` memory_writeback pattern from PR #1889. Closes orchestkit#1894.
 
 ## Session Integration
-
-### PR Status Enrichment
-
-The `pr-status-enricher` hook automatically detects open PRs at session start and sets:
-- `ORCHESTKIT_PR_URL` -- PR URL for quick reference
-- `ORCHESTKIT_PR_STATE` -- PR state (OPEN, MERGED, CLOSED)
 
 ### Session Resume with PR Context
 

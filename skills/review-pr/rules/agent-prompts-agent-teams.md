@@ -39,7 +39,7 @@ CHANGED_FILES = "$(gh pr diff $PR_NUMBER --name-only)"
 
 # CC 2.1.178+: one implicit team per session — no TeamCreate.
 # Spawn teammates directly via Agent(name=...). Requires
-# CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1 (set in ork.settings.json).
+# CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1 (set it in your own settings or shell).
 
 Agent(subagent_type="ork:code-quality-reviewer", name="quality-reviewer",
      team_name="review-pr-$PR_NUMBER",
@@ -79,7 +79,7 @@ Agent(subagent_type="ork:test-generator", name="test-reviewer",
      ${CHANGED_FILES}
      Do NOT explore beyond these files.
      1. Check: Does the PR add/modify code WITHOUT adding tests? Flag as MISSING.
-     2. Match change types to required test types (testing-unit/testing-e2e/testing-integration rules):
+     2. Match change types to required test types (testing-unit/testing-e2e rules):
         - API → integration-api, verification-contract
         - DB → integration-database, data-seeding-cleanup
         - UI → unit-aaa-pattern, a11y-testing

@@ -186,7 +186,7 @@ hooks:
 
 It does not go through `run-hook.mjs`, which fails open on a bundle error and depends on the release-built `hooks/dist`.
 
-> **CC 2.1.94 unlock**: Before CC 2.1.94, plugin skill hooks declared in YAML frontmatter were **silently ignored** — the commands were never executed. CC 2.1.94 fixed this, activating the context loaders across OrchestKit skills (assess, implement, verify, brainstorm, review-pr, fix-issue, doctor, explore, cover, setup, commit, quality-gates, visualize-plan, code-review-playbook). These previously-dead hooks now fire on every skill invocation.
+> **CC 2.1.94 unlock**: Before CC 2.1.94, plugin skill hooks declared in YAML frontmatter were **silently ignored** — the commands were never executed. CC 2.1.94 fixed this, activating the context loaders across OrchestKit skills (assess, implement, verify, brainstorm, review-pr, fix-issue, doctor, explore, cover, setup, commit, visualize-plan). These previously-dead hooks now fire on every skill invocation.
 >
 > **Handler requirement**: Every `skill/<name>` reference must be registered in `src/hooks/src/entries/skill.ts`. The test `src/__tests__/skill-frontmatter-hooks-invariant.test.ts` enforces this — any dangling reference will fail CI.
 
@@ -596,7 +596,7 @@ Skills that produce artifacts users may want to monitor should include `/loop` s
 
 ### Plugin Settings
 
-OrchestKit ships `settings.json` per plugin (`src/settings/<plugin>.settings.json`), but Claude Code reads only a narrow set of keys from a plugin settings file. Do not add `keybindings`, `statusLine` or `spinnerVerbs` there — #3357 removed those precisely because they were never read, and keybindings additionally cannot target a skill (Claude Code binds keys to a closed set of built-in actions only). Keybindings belong to the user, in `~/.claude/keybindings.json`.
+OrchestKit ships no plugin `settings.json`. Claude Code reads only `agent` and `subagentStatusLine` from one, so do not add `permissions`, `keybindings`, `statusLine` or `spinnerVerbs` there: they are never applied (`tests/plugins/test-settings-validation.sh` fails on any other key). Keybindings belong to the user, in `~/.claude/keybindings.json`, and cannot target a skill (Claude Code binds keys to a closed set of built-in actions only).
 
 ## Writing Effective Instructions
 
