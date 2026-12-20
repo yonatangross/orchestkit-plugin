@@ -1,7 +1,7 @@
 ---
 name: setup
 license: MIT
-compatibility: "Claude Code 2.1.336+."
+compatibility: "Claude Code 2.1.345+."
 description: "Onboarding wizard: scans the codebase and stack, recommends skills and MCP servers, scores readiness. Use when setting up OrchestKit in a project or rescanning after big changes."
 argument-hint: "[--rescan] [--score-only] [--plan-only] [--channel] [--configure]"
 context: fork
@@ -9,11 +9,10 @@ context: fork
 background: false
 user-invocable: true
 disable-model-invocation: false
-allowed-tools: "Read Write Grep Glob Bash AskUserQuestion TaskCreate TaskUpdate mcp__memory__search_nodes mcp__memory__create_entities mcp__memory__create_relations"
+allowed-tools: "Read Write Grep Glob Bash AskUserQuestion TaskCreate TaskUpdate"
 skills: [help]
 metadata:
   category: configuration
-  mcp-server: memory
   version: "2.1.0"
   author: "OrchestKit"
   complexity: "medium"
@@ -144,7 +143,7 @@ Present skill categories using `AskUserQuestion` with 4 focus options (Full-stac
 
 Check installed vs recommended MCPs by reading `.mcp.json` and `~/.claude/settings.json`. Load `Read("references/stack-skill-mapping.md")` for the MCP recommendation matrix. Present as toggles with install commands.
 
-**CC 2.1.121+ tip (#1541):** for the universally-needed T2 trio (memory, context7, sequential-thinking), recommend setting `"alwaysLoad": true` in their `.mcp.json` entries. This skips per-skill `ToolSearch` probes and shaves ~150ms off cold starts. The key is silently ignored on older CC, so it's safe to add eagerly.
+**CC 2.1.121+ tip (#1541):** for the universally-needed T2 pair (context7, sequential-thinking), recommend setting `"alwaysLoad": true` in their `.mcp.json` entries. This skips per-skill `ToolSearch` probes and shaves ~150ms off cold starts. The key is silently ignored on older CC, so it's safe to add eagerly.
 
 **Plugin lifecycle cleanup (CC 2.1.121+, #1544):** mention `claude plugin uninstall <name> --prune` in the cleanup section — it cascades and removes auto-installed deps that became orphaned. Standalone `claude plugin prune` runs the same cleanup without uninstalling anything; `dream` runs it weekly.
 
@@ -242,11 +241,11 @@ Apply a preset to quickly configure OrchestKit without the full wizard:
 
 | Preset | Skills | Agents | Hooks | Best For |
 |--------|--------|--------|-------|----------|
-| **complete** | 91 | 31 | 96 | Full power — everything enabled |
-| **standard** | 91 | 0 | 96 | Skills + hooks, no agents |
-| **lite** | 8 | 0 | 96 | Essential workflow skills only |
-| **hooks-only** | 0 | 0 | 96 | Just safety hooks |
-| **monorepo** | 91 | 31 | 96 | Complete + monorepo workspace detection |
+| **complete** | all | all | all | Full power, everything enabled |
+| **standard** | all | 0 | all | Skills + hooks, no agents |
+| **lite** | 8 | 0 | all | Essential workflow skills only |
+| **hooks-only** | 0 | 0 | all | Just safety hooks |
+| **monorepo** | all | all | all | Complete + monorepo workspace detection |
 
 Load preset details: `Read("references/presets.md")`
 
@@ -267,7 +266,7 @@ Load on demand with `Read("references/<file>")`:
 | `configure-wizard.md` | Phase 3.5: log-level setting and env var reference |
 | `claude-md-health.md` | Phase 7b: CLAUDE.md modular structure analysis |
 | `integrations.md` | Phase 10: CC version settings |
-| `presets.md` | Preset definitions and skill/agent matrices |
+| `presets.md` | The one presets reference: matrix, lite skill list, saved config shape (also read by configure mode) |
 
 ## CC `--channels` + console auth (2.1.128+)
 

@@ -18,9 +18,9 @@ Detailed procedures for each health check category in `/ork:doctor`.
 
 **Correct:**
 ```
-✓ Skills: 69/69 valid (frontmatter, token budget, links)
+✓ Skills: <skills>/<skills> valid (frontmatter, token budget, links)
 ✗ Hooks: dist/pretool.mjs missing - run: cd src/hooks && npm run build
-✓ Agents: 38/38 CC 2.1.6 compliant
+✓ Agents: <agents>/<agents> valid
 ```
 
 ## 0. Installed Plugins Detection
@@ -72,7 +72,7 @@ Verifies hooks are properly configured:
 ```bash
 # Checks performed:
 # - hooks.json schema valid
-# - Bundle files exist (pretool.mjs and posttool.mjs)
+# - Bundle files exist (pretool.mjs, posttool.mjs and skill.mjs)
 # - Async hooks use fire-and-forget pattern (9 async)
 # - Background hook metrics health (Issue #243)
 # - Windows-safe spawning (PR #645)
@@ -82,19 +82,15 @@ Verifies hooks are properly configured:
 
 ## 4. Memory System
 
-Validates graph memory with file-level integrity checks:
+Validates the native auto memory directory (memory files plus the `MEMORY.md` index):
 
 ```bash
-# Automated checks:
-# - Graph: .claude/memory/ exists, decisions.jsonl valid JSONL, queue depth
-
-# Run these commands to gather memory health data:
-wc -l .claude/memory/decisions.jsonl 2>/dev/null || echo "No decisions yet"
-wc -l .claude/memory/graph-queue.jsonl 2>/dev/null || echo "No graph queue"
-ls -la .claude/memory/ 2>/dev/null || echo "Memory directory missing"
+# Directory, file count by type, index budget, index and files drift
+node "${CLAUDE_PLUGIN_ROOT}/skills/memory/scripts/native-memory.mjs" status
 ```
 
-Read `.claude/memory/decisions.jsonl` directly to validate JSONL integrity (each line must parse as valid JSON). Count total lines, corrupt lines, and report per-category breakdown.
+A non-empty `filesNotIndexed` or `indexedButMissing`, or `overBudget: true`, is a warning whose
+fix is `/ork:memory dream`.
 
 See [Memory Health](../references/memory-health.md) for details.
 

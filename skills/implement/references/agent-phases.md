@@ -186,7 +186,7 @@ See [Agent Teams Full-Stack Pipeline](agent-teams-full-stack.md) for spawn promp
 
 ## Phase 5: Implementation (5 Agents)
 
-**128K consolidation:** Backend is 1 agent (was 2), frontend is 1 agent (was 3 incl. styling). Each produces complete working code in a single pass.
+**128K consolidation:** Backend runs 1 agent (was 2), frontend runs 1 agent (was 3 incl. styling). Each produces complete working code in a single pass.
 
 All 5 agents launch in ONE message with `run_in_background=true`. Every agent that writes code also gets `isolation="worktree"`: ork agents carry no frontmatter isolation (#4557), so without it the parallel writers share your tree. Merge each worktree back as SKILL.md "Worktree-Isolated Implementation" describes.
 
@@ -558,14 +558,14 @@ Skip this phase for backend-only or library implementations.
 
 ## Phase 9: Documentation
 
-Save implementation decisions to the knowledge graph for future reference:
+Save implementation decisions as a memory file for future reference:
 
 ```python
-mcp__memory__create_entities(entities=[{
-  "name": "impl-{feature}-{date}",
-  "entityType": "ImplementationDecision",
-  "observations": ["chose X over Y because...", "pattern: ..."]
-}])
+# Writes need the user's yes: ask first, write only on yes
+AskUserQuestion(questions=[{"question": "Save these implementation decisions as a memory file?", "header": "Memory", "multiSelect": False,
+  "options": [{"label": "Save", "description": "Write one memory file plus its MEMORY.md line"}, {"label": "Skip", "description": "Keep nothing"}]}])
+# On Save only:
+Bash(command='node "${CLAUDE_PLUGIN_ROOT}/skills/memory/scripts/native-memory.mjs" remember --type project --success --name "implementation {feature}" --description "Chose X over Y because ...; pattern: ..."')
 ```
 
 ---

@@ -1,7 +1,7 @@
 ---
 name: ci-debug
 license: MIT
-compatibility: "Claude Code 2.1.336+ — uses `gh` CLI for GitHub Actions log inspection. Works in interactive sessions and headless `claude -p` invocations."
+compatibility: "Claude Code 2.1.345+ — uses `gh` CLI for GitHub Actions log inspection. Works in interactive sessions and headless `claude -p` invocations."
 description: "Diagnoses one failing CI run or PR check against an 11-pattern playbook and proposes the exact fix, never applying it unasked. Use when a GitHub Actions job failed; sweep mode covers all red PRs. Not for app test failures."
 argument-hint: "<PR-number | run-URL | job-URL> | sweep [install|status|enable|disable]"
 context: fork
@@ -37,6 +37,10 @@ User invokes with one of:
 - **Job URL**: `/ci-debug https://github.com/owner/repo/actions/runs/X/job/Y`
 
 ## Execution
+
+### Merge refused although required checks are green
+
+If GitHub reports "base branch policy prohibits the merge" despite green required checks, skip the failing-job playbook. Before asking for approval, look for a cancelled duplicate of a successful required check on the head SHA. Read("${CLAUDE_PLUGIN_ROOT}/shared/rules/blocked-green-merge.md"). Propose rerunning the cancelled workflow only after confirming the duplicate. Include this check in built-in `/steward` watch instructions.
 
 ### 1. Resolve the failing job
 

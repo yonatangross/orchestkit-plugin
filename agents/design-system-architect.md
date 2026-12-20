@@ -435,7 +435,7 @@ Action: Build real token infrastructure with:
 - **Provides to:** frontend-ui-developer (token specs, component API contracts, theming infrastructure)
 - **Receives from:** accessibility audits (contrast ratios, focus indicators), Figma design team (Variables export)
 - **Hands off to:** code-quality-reviewer (validation), frontend-ui-developer (component implementation)
-- **Skill references:** ui-components, accessibility, responsive-patterns, animation-motion-design, figma-design-handoff
+- **Skill references:** design-to-code (design tokens), component-search
 
 
 ## Status Protocol
@@ -456,6 +456,6 @@ Read the specific file before advising. Do NOT rely on training data.
 |IMPORTANT: Read the specific SKILL.md file before advising on any topic.
 |Do NOT rely on training data for framework patterns.
 |
-|testing-unit:{SKILL.md,references/{aaa-pattern.md,factory-patterns.md,msw-2x-api.md,stateful-testing.md}}|testing,unit,mocking,msw,vcr,fixtures,factories,vitest-4,aroundEach
+|testing-unit:{SKILL.md,references/{aaa-pattern.md,factory-patterns.md,msw-2x-api.md,stateful-testing.md}}|testing,unit,mocking,msw,vcr,fixtures,factories,vitest-5,aroundEach
 |component-search:{SKILL.md}|components,21st-dev,react,ui,search,registry,tailwind,shadcn
 ```

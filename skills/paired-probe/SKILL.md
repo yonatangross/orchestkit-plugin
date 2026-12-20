@@ -3,7 +3,7 @@ name: paired-probe
 description: "Refuses a verdict a check did not earn: runs it with the fault present and absent and blocks when both agree. Use before reporting any status, audit or nothing-found result."
 user-invocable: false
 disable-model-invocation: false
-compatibility: "Claude Code 2.1.336+."
+compatibility: "Claude Code 2.1.345+."
 metadata:
   version: "1.0.0"
   author: "yonatangross"
@@ -28,6 +28,8 @@ Before reporting any of these, because all of them are verdicts:
 
 And immediately whenever a result *surprises* you by passing. Surprise is the
 cheapest available signal that the instrument, not the world, is what changed.
+
+"Blocked by the permission layer" is a verdict. First read the denial record for that tool call with `doctor denials <transcript.jsonl>`. Check `permissionDecision` first. The source `user_reject` can record a permission rule or safety check. Only `toolDenialKind: user-rejected` identifies a person declining. A generic refusal or auto mode alone proves no cause. Report unknown when evidence is missing. Compare synthetic records offline, keep the rules intact and never replay a refused command.
 
 ## The three gates
 

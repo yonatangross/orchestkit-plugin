@@ -1,6 +1,6 @@
 ---
 name: chain-patterns
-compatibility: "Claude Code 2.1.336+"
+compatibility: "Claude Code 2.1.345+"
 description: "Multi-phase pipeline patterns: MCP detection, handoff files, checkpoint-resume, worktree agents, cron monitoring. Use when building or debugging a pipeline skill."
 user-invocable: false
 context: inherit
@@ -31,13 +31,11 @@ Run BEFORE any MCP tool call. Probes are parallel and instant.
 
 ```python
 # FIRST thing in any pipeline skill — all in ONE message:
-ToolSearch(query="select:mcp__memory__search_nodes")
 ToolSearch(query="select:mcp__context7__resolve-library-id")
 ToolSearch(query="select:mcp__sequential-thinking__sequentialthinking")
 
 # Store results for all phases:
 Write(".claude/chain/capabilities.json", JSON.stringify({
-  "memory": true_or_false,
   "context7": true_or_false,
   "sequential": true_or_false,
   "timestamp": "ISO-8601"
@@ -46,9 +44,9 @@ Write(".claude/chain/capabilities.json", JSON.stringify({
 
 **Usage in phases:**
 ```python
-# BEFORE any mcp__memory__ call:
-if capabilities.memory:
-    mcp__memory__search_nodes(query="...")
+# BEFORE any mcp__context7__ call:
+if capabilities.context7:
+    mcp__context7__query-docs(libraryId="...", query="...")
 # else: skip gracefully, no error
 ```
 
@@ -229,7 +227,7 @@ SendMessage(to="api-designer", message="Now implement the schema you designed")
 
 ## Pattern 9: Nested Delegation (CC 2.1.172)
 
-Sub-agents can spawn their own sub-agents, up to 3 levels deep by default (CC 2.1.219+; see the depth-budget note below for pinning it explicitly). Agents declaring `Agent(ork:xxx)` in their tools frontmatter (12 ork agents do) now execute those chains for real — e.g. `infrastructure-architect → ork:ci-cd-engineer → ork:deployment-manager` runs as a live 3-level chain.
+Sub-agents can spawn their own sub-agents, up to 3 levels deep by default (CC 2.1.219+; see the depth-budget note below for pinning it explicitly). Agents declaring `Agent(ork:xxx)` in their tools frontmatter (the ork agents with an `Agent(ork:...)` grant do) now execute those chains for real — e.g. `infrastructure-architect → ork:ci-cd-engineer → ork:deployment-manager` runs as a live 3-level chain.
 
 ```python
 # Parent agent's prompt can delegate a sub-problem to ITS declared specialist:

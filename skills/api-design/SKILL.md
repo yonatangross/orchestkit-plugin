@@ -1,7 +1,7 @@
 ---
 name: api-design
 license: MIT
-compatibility: "Claude Code 2.1.336+."
+compatibility: "Claude Code 2.1.345+."
 description: "API wire contracts for REST and GraphQL: resource shape, versioning and deprecation, RFC 9457 errors, OpenAPI. Use when designing an endpoint contract. Not for runtime code (use python-backend)."
 user-invocable: true
 argument-hint: "[topic or question]"
@@ -171,10 +171,6 @@ Topics removed in the 2026-07-31 wrap-plus-delta thinning. Consult the first-par
 | Payload CMS collection design, field types, access control | https://payloadcms.com/docs |
 | Frontend API consumption (Zod boundary validation, ky, TanStack Query) | https://zod.dev and https://tanstack.com/query/latest/docs |
 | API design / error handling / versioning review checklists | Derivable from the specs above; no checklist restatement kept |
-
-## Evaluations
-
-See `test-cases.json` for 13 test cases across all categories.
 
 ## Related Skills
 

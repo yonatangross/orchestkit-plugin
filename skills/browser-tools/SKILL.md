@@ -2,14 +2,14 @@
 name: browser-tools
 disable-model-invocation: true
 license: MIT
-compatibility: "Claude Code 2.1.336+. Requires network access."
+compatibility: "Claude Code 2.1.345+. Requires network access."
 description: "Safety rules over the upstream agent-browser skill: scraping ethics, auth, request pacing, local URLs. Use for browser automation."
 user-invocable: false
 metadata:
   owner-agent: "web-research-analyst"
   category: mcp-enhancement
   upstream-skill: agent-browser
-  upstream-version-tested: "0.45.0"
+  upstream-version-tested: "0.45.1"
   version: "6.1.0"
   author: "OrchestKit"
   complexity: "medium"
@@ -21,7 +21,7 @@ allowed-tools: "Read Glob Grep WebFetch WebSearch"
 
 OrchestKit security wrapper for `agent-browser`. **For command reference and usage patterns, use the upstream `agent-browser` skill directly.** This skill adds safety guardrails only.
 
-> **Command docs**: Refer to the upstream `agent-browser` skill for the full command reference (50+ commands: interaction, wait, capture, extraction, storage, semantic locators, tabs, debug, mobile, network, cookies, state, vault).
+> **Command docs**: Refer to the upstream `agent-browser` skill for the full command reference (interaction, wait, capture, extraction, storage, semantic locators, tabs, debug, mobile, network, cookies, state, vault).
 
 > **Load agent-browser's own guide before the first command, never drive it from memory.** Run `agent-browser skills get core` (add `--full` for the whole command reference), plus `agent-browser skills get dogfood` for a QA sweep. The binary ships the guide for its own version, so it is the one that matches what is installed.
 >

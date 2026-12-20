@@ -14,9 +14,7 @@ import { dirname, join } from 'node:path';
 import { existsSync, readFileSync, appendFile, appendFileSync, mkdirSync, readdirSync, fstatSync, readSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { createHash } from 'node:crypto';
-import { sanitizeOutput } from './output-guard.mjs';
-import { rotateAnalyticsIfNeeded } from './analytics-rotate.mjs';
-import { projectDirFromCwd } from './project-dir.mjs';
+// Only node: built-ins are imported statically. The runner's own modules go through loadRunnerModule().
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -74,133 +72,16 @@ function getProjectHash(projectDir) {
   return cachedPid;
 }
 
-/**
- * Map hook name prefix to bundle name
- */
-function getBundleName(hookName) {
-  const prefix = hookName.split('/')[0];
-  const bundleMap = {
-    pretool: 'pretool',
-    posttool: 'posttool',
-    // The review gate and the elicitation guard ship inside the pretool bundle.
-    skill: 'pretool',
-    elicitation: 'pretool',
-  };
-  return bundleMap[prefix] || null;
-}
-
-/**
- * Normalize hook input to handle CC version differences
- * CC 2.1.19+ uses tool_input, older versions may use toolInput
- */
-/**
- * Validate that a string looks like a filesystem path, not JSON or garbage.
- * Rejects strings starting with '{', '[', or containing null bytes.
- */
-function isValidPath(s) {
-  if (typeof s !== 'string' || s.length === 0) return false;
-  if (s.startsWith('{') || s.startsWith('[') || s.includes('\0')) return false;
-  return true;
-}
-
-function normalizeInput(input) {
-  // Whether stdin actually delivered a payload. This function backfills
-  // tool_input/session_id/hook_event below, so by return time the object is
-  // never keyless — capture emptiness at entry. emitHookResult hands it to
-  // output-guard: a verdict computed on no input (the #3415 watchdog, a
-  // stdin error, an unparseable body) is noise and never reaches CC.
-  const emptyPayload = Object.keys(input).length === 0;
-  if (!input.tool_input && input.toolInput) {
-    input.tool_input = input.toolInput;
-  }
-  if (!input.tool_input) {
-    input.tool_input = {};
-  }
-
-  // CC 2.1.92 fix: streaming could emit array/object tool_input fields as
-  // JSON-encoded strings (e.g. "[1,2]" instead of [1,2]). CC fixed this in
-  // 2.1.92, but we defensively unwrap any string-encoded arrays/objects to
-  // protect hooks on older CC versions or if the bug regresses.
-  // Skip known string fields (command, file_path, content, etc.) to avoid
-  // mangling legitimate string values that happen to look like JSON.
-  const STRING_FIELDS = new Set([
-    'command', 'file_path', 'content', 'old_string', 'new_string',
-    'pattern', 'description', 'prompt', 'skill', 'args', 'path',
-  ]);
-  for (const [key, val] of Object.entries(input.tool_input)) {
-    if (STRING_FIELDS.has(key)) continue;
-    if (typeof val === 'string' && (val.startsWith('[') || val.startsWith('{'))) {
-      try {
-        const parsed = JSON.parse(val);
-        if (typeof parsed === 'object' && parsed !== null) {
-          input.tool_input[key] = parsed;
-        }
-      } catch {
-        // Not valid JSON ��� leave as-is
-      }
-    }
-  }
-
-  input.tool_name = input.tool_name || input.toolName || '';
-  input.session_id = input.session_id || input.sessionId || process.env.CLAUDE_SESSION_ID || '';
-  // CC sends hook_event_name; OrchestKit types use hook_event. Fallback is
-  // 'unknown', not '' — an empty string isn't nullish, so a downstream `??
-  // 'unknown'` check silently never fires on it, and a non-empty
-  // supportedEvents allowlist silently drops it. See #2590 event-field bug.
-  input.hook_event = input.hook_event || input.hook_event_name || 'unknown';
-  // SubagentStart/SubagentStop send `cwd` instead of `project_dir`
-  // Validate each candidate — reject JSON strings that leak from hook stdout (#1250)
-  // `cwd` follows every `cd`, so it is resolved up to its project root (#5614).
-  const fromCwd = isValidPath(input.cwd)
-    ? projectDirFromCwd(input.cwd, process.env.CLAUDE_PROJECT_DIR)
-    : undefined;
-  const candidates = [input.project_dir, input.projectDir, fromCwd, process.env.CLAUDE_PROJECT_DIR];
-  input.project_dir = candidates.find(isValidPath) || '.';
-  input.plugin_root = pluginRoot;
-  // SubagentStart/SubagentStop send `agent_type` at top level (not in tool_input)
-  if (input.agent_type && !input.tool_input.subagent_type) {
-    input.tool_input.subagent_type = input.agent_type;
-  }
-  if (input.agent_id && !input.tool_input.agent_id) {
-    input.tool_input.agent_id = input.agent_id;
-  }
-  // CC 2.1.139: parent_agent_id for trace stitching — mirror to tool_input
-  if (input.parent_agent_id && !input.tool_input.parent_agent_id) {
-    input.tool_input.parent_agent_id = input.parent_agent_id;
-  }
-  // CC 2.1.145: background_tasks + session_crons land at the top level on
-  // Stop/SubagentStop. Hooks read them directly off `input` — no mirroring
-  // into tool_input. Defensive: if CC sends them as a JSON-encoded string
-  // (shouldn't, but normalizeInput defensively unwraps elsewhere), parse it.
-  for (const key of ['background_tasks', 'session_crons']) {
-    const val = input[key];
-    if (typeof val === 'string' && (val.startsWith('[') || val.startsWith('{'))) {
-      try {
-        input[key] = JSON.parse(val);
-      } catch {
-        // Leave as-is if unparseable
-      }
-    }
-  }
-  // Non-enumerable: hooks see this object — stop-failure-handler logs
-  // Object.keys(input) on unknown reasons, subagent-stop/unified-dispatcher
-  // logs the key list at debug, and any JSON.stringify/spread of the input
-  // would carry the marker out of the runner. An enumerable internal field
-  // leaks into every hook's input view; a non-enumerable one stays readable
-  // (emitHookResult reads it directly) but invisible to enumeration.
-  // Redefining also defeats a spoofed __orkEmptyPayload in the payload itself:
-  // a non-empty input always lands here with emptyPayload === false.
-  Object.defineProperty(input, '__orkEmptyPayload', {
-    value: emptyPayload,
-    enumerable: false,
-    writable: true,
-    configurable: true,
-  });
-  return input;
+/** The first candidate bundle present in dir, else the first candidate (or null). bin/bundle-map.mjs. */
+function getBundleName(hookName, dir = effectiveDistDir) {
+  return pickBundle(hookName, dir).name;
 }
 
 /** Silent success — tells CC to continue without showing output. */
 const SILENT_OK = JSON.stringify({ continue: true, suppressOutput: true });
+
+/** True once this process has printed its answer. The exit handler below reads it (#5862). */
+let answered = false;
 
 /**
  * Security-critical hooks that CANNOT be disabled via hook-overrides.json.
@@ -227,16 +108,17 @@ const SECURITY_HOOKS = new Set([
  * judge the call: answer with one JSON block object and exit 0. Never the parse message,
  * which can quote the payload. Callers test SECURITY_HOOKS.has(hookName) first.
  */
-function printBlock(why) {
-  const reason = `The security check ${why}, so the call was blocked.`;
+function printBlock(why, hint = reviewExit) {
+  const reason = `The security check ${why}, so the call was blocked.${hint}`;
   process.stderr.write(`[orchestkit] BLOCKED: security hook "${hookName}" ${why}.\n`);
   console.log(JSON.stringify(hookName.startsWith('elicitation/')
     ? { continue: true, decision: 'block', reason }
     : { continue: true, hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason } }));
+  answered = true;
 }
 
-function answerBlocked(why) {
-  printBlock(why);
+function answerBlocked(why, hint = reviewInputExit) {
+  printBlock(why, hint);
   process.exit(0);
 }
 
@@ -297,7 +179,7 @@ function hasPreload(nodeOptions) {
  * block (exit 1 is non-blocking). Callers test SECURITY_HOOKS.has(hookName) first.
  */
 function failClosed(reason) {
-  process.stderr.write(`[orchestkit] BLOCKED: ${reason}\n`);
+  process.stderr.write(`[orchestkit] BLOCKED: ${reason}${reviewExit}\n`);
   process.exit(2);
 }
 
@@ -330,10 +212,36 @@ function isHookDisabled(name, overrides) {
 }
 
 const hookName = process.argv[2];
+// Keep gate recovery visible even when its bundle cannot supply the reason.
+const reviewGate = hookName === 'skill/review-post-gate';
+const reviewExit = reviewGate
+  ? ' The review gate is on. Type /ork:review-pr --done to release it, or /clear.'
+  : '';
+// An unreadable call cannot tell us whether the user already released the gate.
+const reviewInputExit = reviewGate
+  ? ' If the review gate is on, type /ork:review-pr --done to release it, or /clear.'
+  : '';
 // If no hook name provided, output silent success
 if (!hookName) {
   console.log(SILENT_OK);
   process.exit(0);
+}
+
+// How a security hook ends depends on one thing: was an answer printed? If so the exit code is 0, also
+// when something fails afterwards (the printed answer decides, and Claude Code ignores it on exit 1).
+// If not, the call is blocked (exit 2), whatever ended the process: an uncaught error (1), a module whose
+// top-level await never settles (13), a handler that never settles, a process.exit(0) in a module (#5862).
+// Not covered: an answer written to a pipe whose reader is gone. Nobody is left to read the verdict.
+if (SECURITY_HOOKS.has(hookName)) {
+  process.on('exit', () => {
+    if (answered) {
+      process.exitCode = 0;
+      return;
+    }
+    if (process.exitCode === 2) return; // failClosed() or failBundleLoad() has said why
+    process.exitCode = 2;
+    process.stderr.write(`[orchestkit] BLOCKED: security hook "${hookName}" ended without an answer, so the call was blocked.${reviewExit}\n`);
+  });
 }
 
 /**
@@ -380,7 +288,7 @@ if (SECURITY_HOOKS.has(hookName)) {
   // refuse when a preload is still named in NODE_OPTIONS. A hostile preload can clear the
   // variable first, so this is not a defence against an untrusted repo.
   if (hasPreload(process.env.NODE_OPTIONS)) {
-    answerBlocked('will not run with a code preload in NODE_OPTIONS (--require, --import or a loader)');
+    answerBlocked('will not run with a code preload in NODE_OPTIONS (--require, --import or a loader)', reviewExit);
   }
 }
 
@@ -421,6 +329,7 @@ const IS_PRECOMPACT_HOOK = hookName.startsWith('lifecycle/pre-compact');
 
 function silentExit() {
   if (!IS_WORKTREE_PATH_HOOK && !IS_PRECOMPACT_HOOK) console.log(SILENT_OK);
+  answered = true;
   process.exit(0);
 }
 
@@ -441,6 +350,66 @@ try {
 } catch {
   // Best-effort — never crash the dispatcher over an override probe
 }
+
+/**
+ * Opt-in hooks (directory readiness): a hook in OPT_IN_HOOKS runs only when its
+ * plugin option is on. Claude Code exports every userConfig option to hook
+ * processes as CLAUDE_PLUGIN_OPTION_<KEY> (manifest reference, "Reference a
+ * saved value"); it cannot register a hook conditionally, so the hook stays in
+ * hooks.json and this exit runs BEFORE stdin is read: with the option off, the
+ * process never sees the tool output. The keys are declared in
+ * manifests/ork.json userConfig; src/__tests__/integration/runner-opt-in.test.ts
+ * fails when a key here has no userConfig entry.
+ */
+const OPT_IN_HOOKS = { 'posttool/mcp-output-transform': 'CLAUDE_PLUGIN_OPTION_MCP_OUTPUT_REDACTION' };
+
+function pluginOptionOn(name, env = process.env) {
+  const raw = env[name];
+  return typeof raw === 'string' && /^(true|1|yes|on)$/i.test(raw.trim());
+}
+
+// Own keys only, including on Node 16.0.
+if (Object.keys(OPT_IN_HOOKS).includes(hookName) && !pluginOptionOn(OPT_IN_HOOKS[hookName])) {
+  silentExit();
+}
+
+// Alpha can still load the release-owned review gate that calls hasOwn on its
+// git verb table. Supply the missing built-in only in that runner on Node <16.9.
+if (hookName === 'skill/review-post-gate' && typeof Object.hasOwn !== 'function') {
+  Object.defineProperty(Object, 'hasOwn', {
+    value: Function.prototype.call.bind(Object.prototype.hasOwnProperty),
+    configurable: true,
+    writable: true,
+  });
+}
+
+/**
+ * Load one of the runner's own modules and return the function it exports. Not a static import: a
+ * static import that fails exits 1 before any line of this file runs, and exit 1 does not block, so
+ * a security hook would let the call through. Here a missing, broken or empty module ends like a
+ * bundle that cannot be loaded: exit 2 for a security hook, exit 1 for the rest (#5859, #5862).
+ */
+async function loadRunnerModule(file, exportName) {
+  try {
+    const fn = (await import(`./${file}`))[exportName];
+    if (typeof fn !== 'function') throw new TypeError(`it does not export ${exportName}`);
+    return fn;
+  } catch (err) {
+    failBundleLoad(hookName, err, process.hrtime.bigint(), join(__dirname, file));
+  }
+}
+
+// Loaded first, because failBundleLoad() uses it. Without it only log rotation is lost, so the hook still runs.
+let rotateAnalyticsIfNeeded = () => {};
+try {
+  const rotate = (await import('./analytics-rotate.mjs')).rotateAnalyticsIfNeeded;
+  if (typeof rotate !== 'function') throw new TypeError('no export');
+  rotateAnalyticsIfNeeded = rotate;
+} catch {
+  process.stderr.write(`[orchestkit] WARNING: ${join(__dirname, 'analytics-rotate.mjs')} is missing or failed to load, so analytics logs are not rotated. Reinstall the plugin.\n`);
+}
+const pickBundle = await loadRunnerModule('bundle-map.mjs', 'pickBundle');
+const sanitizeOutput = await loadRunnerModule('output-guard.mjs', 'sanitizeOutput');
 
 /**
  * Attempt to resolve a working dist directory.
@@ -495,8 +464,13 @@ const effectiveDistDir = resolvedDist || distDir;
  * reported silent success for it.
  */
 async function loadBundleFallback(hookName) {
-  const bundleName = getBundleName(hookName);
+  const { name: bundleName, conflict } = pickBundle(hookName, effectiveDistDir);
   if (!bundleName) return null;
+  // Two bundles that may hold this hook come from different builds: a leftover skill.mjs
+  // would shadow a newer pretool.mjs. Neither can be trusted to be the current handler.
+  if (conflict) {
+    failClosed(`hook "${hookName}" has bundles from different builds in ${effectiveDistDir} (${conflict}). Rebuild (cd src/hooks && npm run build) or reinstall the plugin.`);
+  }
 
   const bundlePath = join(effectiveDistDir, `${bundleName}.mjs`);
   if (!existsSync(bundlePath)) return null;
@@ -515,16 +489,25 @@ async function loadBundleFallback(hookName) {
  * shown to the user). Nothing is written to stdout.
  * No session event is recorded: stdin has not been read, so the session id
  * is unknown, and the timing row carries no session id anyway.
+ *
+ * A runner module that cannot be loaded (loadRunnerModule) ends the same way;
+ * `runnerModule` is its path and only changes the stderr line.
  */
-function failBundleLoad(failedHookName, err, tAfterImport) {
-  const bundleName = getBundleName(failedHookName);
-  const bundlePath = join(effectiveDistDir, `${bundleName}.mjs`);
-  const code = (err && (err.code || err.name)) || 'Error';
-  const message = String((err && err.message) || err).split('\n')[0];
-  process.stderr.write(
-    `[orchestkit] ERROR: hook "${failedHookName}" bundle at ${bundlePath} exists but failed to load (${code}: ${message}). ` +
-    'Every hook in this bundle is inert until fixed. Rebuild (cd src/hooks && npm run build) or reinstall the plugin; on Windows see #3817.\n',
-  );
+function failBundleLoad(failedHookName, err, tAfterImport, runnerModule = null) {
+  // A module can throw any value, and formatting one can throw too (an object with no prototype, a
+  // throwing getter). The exit code below must not depend on it.
+  let reason = 'unreadable error';
+  try {
+    const code = (err && (err.code || err.name)) || 'Error';
+    reason = `${code}: ${String((err && err.message) || err).split('\n')[0]}`;
+  } catch {
+    // Keep the fallback text.
+  }
+  const what = runnerModule
+    ? `needs the runner module ${runnerModule}, which is missing or failed to load (${reason}). Every hook is inert until fixed. Reinstall the plugin.`
+    : `bundle at ${join(effectiveDistDir, `${getBundleName(failedHookName)}.mjs`)} exists but failed to load (${reason}). ` +
+      'Every hook in this bundle is inert until fixed. Rebuild (cd src/hooks && npm run build) or reinstall the plugin; on Windows see #3817.';
+  process.stderr.write(`[orchestkit] ERROR: hook "${failedHookName}" ${what}${reviewExit}\n`);
   try {
     const projectDir = process.env.CLAUDE_PROJECT_DIR || '.';
     const analyticsDir = join(homedir(), '.claude', 'analytics');
@@ -542,19 +525,15 @@ function failBundleLoad(failedHookName, err, tAfterImport) {
 
 // Load the appropriate bundle
 let hooks = null;
-let bundleLoadError = null;
 try {
   hooks = await loadBundleFallback(hookName);
 } catch (err) {
-  bundleLoadError = err;
+  // Fail here, whatever was thrown: a bundle can throw null.
+  failBundleLoad(hookName, err, process.hrtime.bigint());
 }
 
-/** t1: after bundle import */
-const t1 = process.hrtime.bigint();
-
-if (bundleLoadError) {
-  failBundleLoad(hookName, bundleLoadError, t1);
-}
+/** t1: after the imports. Set again once normalize-input.mjs is loaded, so stdin time holds no module load. */
+let t1 = process.hrtime.bigint();
 
 if (!hooks) {
   // Bundle file absent: not built yet, or a stale cache with no dist anywhere.
@@ -569,6 +548,42 @@ if (SECURITY_HOOKS.has(hookName) && effectiveDistDir !== distDir) {
   failClosed(`security hook "${hookName}" would run from a different plugin version's bundle (${effectiveDistDir}).`);
 }
 
+// OPT_IN_HOOKS already checked redaction. An older bundle can stash credentials
+// without consent, and silent success would expose the unmasked result to Claude.
+if (hookName === 'posttool/mcp-output-transform' &&
+    hooks.supportsMcpKeepSecretResults !== true &&
+    !pluginOptionOn('CLAUDE_PLUGIN_OPTION_MCP_KEEP_SECRET_RESULTS')) {
+  // Drain without buffering or parsing the result. Even a stalled or broken
+  // pipe gets the same replacement, before handler dispatch or telemetry.
+  await new Promise((resolve) => {
+    // Continuous input must still leave time for the notice before the 5 s hook timeout.
+    const idle = setTimeout(finish, 100);
+    const deadline = setTimeout(finish, 1_000);
+    const onData = () => idle.refresh();
+    function finish() {
+      clearTimeout(idle);
+      clearTimeout(deadline);
+      process.stdin.off('data', onData);
+      process.stdin.off('end', finish);
+      process.stdin.off('error', finish);
+      process.stdin.pause();
+      resolve();
+    }
+    process.stdin.once('end', finish);
+    process.stdin.once('error', finish);
+    process.stdin.on('data', onData);
+  });
+  console.log(JSON.stringify({
+    continue: true,
+    suppressOutput: true,
+    hookSpecificOutput: {
+      hookEventName: 'PostToolUse',
+      updatedToolOutput: '[ork] MCP output withheld. mcp_output_redaction is on, but this bundle cannot mask the result. Update the plugin or turn off mcp_output_redaction to see raw output.',
+    },
+  }));
+  process.exit(0);
+}
+
 // Get the hook function from the registry
 const hookFn = hooks.hooks?.[hookName];
 
@@ -580,39 +595,41 @@ if (!hookFn) {
   silentExit();
 }
 
+const normalizeWith = await loadRunnerModule('normalize-input.mjs', 'normalizeInput');
+const normalizeInput = (payload) => {
+  const normalized = normalizeWith(payload, { hookName, pluginRoot });
+  // The real function always sets this marker. {} or a Promise has none: the module is broken, not the payload.
+  if (typeof normalized?.__orkEmptyPayload !== 'boolean') {
+    failBundleLoad(hookName, new TypeError('normalizeInput returned no normalized payload'), process.hrtime.bigint(), join(__dirname, 'normalize-input.mjs'));
+  }
+  return normalized;
+};
+t1 = process.hrtime.bigint();
+
 // Read stdin with timeout to prevent hanging
 let input = '';
 let stdinClosed = false;
 
 /**
- * Maximum stdin size (512KB). Image pastes can send megabytes of base64
- * data in the prompt field, causing every hook to run expensive string
- * operations on the payload. Cap stdin to prevent OOM and context death.
+ * Keep the 512 KiB cap for image pastes. The review gate needs the complete
+ * call to check release, including fields that can follow a large Write.
  * See: https://github.com/yonatangross/orchestkit/issues/620
  */
-const MAX_STDIN_BYTES = 512 * 1024;
+const MAX_STDIN_BYTES = reviewGate ? 16 * 1024 * 1024 : 512 * 1024;
 
-// Set up timeout - if no input received within 100ms, assume no input.
-//
-// This path runs the hook against {} and exits 0, which is indistinguishable
-// from a successful run that simply had nothing to do. That silence is the bug
-// in #3415: a producer merely SLOW to write its first byte (an interpreter
-// booting, a multi-stage pipeline) loses the race and the hook measures nothing
-// while reporting success. Both sibling degraded paths below already warn on
-// stderr; this one did not, so it was the only way to no-op invisibly.
-//
-// stdin being a TTY is the discriminator. A TTY means no payload was ever piped
-// in, which is legitimate for some events, so stay quiet. A pipe that delivered
-// zero bytes in 100ms means a payload was expected and did not arrive in time.
-// The timeout itself is NOT raised: it is a hang guard, and PreToolUse has a
-// sub-50ms budget, so a longer wait would trade a silent failure for a slow one.
+// Guards need the whole payload, including EOF. Leave time to return a reason
+// within the 10s PreToolUse and 5s Elicitation timeouts in hooks.json.
+// Other hooks keep the 100ms first-byte watchdog (#3415).
+const securityHook = SECURITY_HOOKS.has(hookName);
+const guardDeadlineMs = hookName === 'elicitation/elicitation-guard' ? 2500 : 5000;
+
 // #4769: a regular file on stdin (`node run-hook.mjs key <payload.json`, how
 // tests/security feeds the runner) is complete before the process starts, so
-// it is read here, synchronously, and the 100ms timer is never armed for it.
+// it is read here, synchronously, and no timer is armed for it.
 // The timer still raced it: a long synchronous block after the timer was set
 // let the timers phase run before the read callback, the hook ran on {}, and
 // the auto-approve control in Security Tests read passthrough. A file over the
-// 512KB cap, or any fstat failure, falls through to the stream path below,
+// hook's cap, or any fstat failure, falls through to the stream path below,
 // which keeps its truncation and timeout guards.
 let stdinFromFile = false;
 try {
@@ -633,7 +650,7 @@ try {
 // empty after that poll takes the empty-payload path. The window is not raised;
 // the hang guard costs one extra loop turn, and only on the path that used to
 // lose the payload.
-function onStdinTimeout() {
+function runIfStillEmpty() {
   if (stdinClosed) return;
   if (inputBytes > 0) return; // the poll delivered data: the stream path owns it now
   stdinClosed = true;
@@ -648,16 +665,27 @@ function onStdinTimeout() {
   runHook(normalizeInput({}));
 }
 
-const timeout = stdinFromFile ? null : setTimeout(() => {
-  if (!stdinClosed) setImmediate(onStdinTimeout);
-}, 100);
+function onStdinTimeout() {
+  if (stdinClosed) return;
+  if (!securityHook) {
+    setImmediate(runIfStillEmpty);
+    return;
+  }
+  // The same race for a guard (#4825): the whole call may be waiting unread. One
+  // poll reads a single chunk and not the EOF, so allow a short fixed time, then block.
+  timeout = setTimeout(function onStdinGraceExpired() {
+    if (!stdinClosed) answerBlocked('did not receive its complete input in time');
+  }, 250);
+}
+
+let timeout = stdinFromFile ? null : setTimeout(onStdinTimeout, securityHook ? guardDeadlineMs : 100);
 
 process.stdin.setEncoding('utf8');
 
 let inputBytes = 0;
 
 process.stdin.on('data', (chunk) => {
-  clearTimeout(timeout);
+  if (!securityHook) clearTimeout(timeout);
   // The hook has already run — via the 100ms timeout, or via an earlier chunk that
   // crossed MAX_STDIN_BYTES. Its envelope is on stdout, so running again appends a
   // SECOND one and the combined stdout becomes `{...}\n{...}\n`: starts with `{`,
@@ -680,18 +708,23 @@ process.stdin.on('data', (chunk) => {
   }
 });
 
-// The input crossed MAX_STDIN_BYTES: run the hook once on what was read, or on
-// {} when that does not parse. Shared by the stream path and the regular-file
+// The input crossed MAX_STDIN_BYTES: run the hook once on what was read, or
+// pass through truncated JSON. Shared by the stream path and the regular-file
 // path (#4770), so a file that grew after its fstat gets the same refusal.
 function refuseOversized() {
   if (!stdinClosed) {
     stdinClosed = true;
+    clearTimeout(timeout);
     const truncKB = Math.round(inputBytes / 1024);
     // `${hookName}`, not `${name}`: there is no local `name` here, so the bare
     // identifier was a ReferenceError in ESM and this warning THREW instead of
     // printing. It sits outside the try/catch below, so the >512KB guard added
     // for an image paste (#620) crashed the hook rather than degrading it (#3415).
     process.stderr.write(`[orchestkit] WARNING: stdin truncated at ${truncKB}KB (max ${MAX_STDIN_BYTES / 1024}KB) for hook "${hookName}" - large payload (image paste?)\n`);
+    // Neither a review decision nor an elicitation form can use a partial call.
+    if (securityHook && hookName !== 'pretool/guards') {
+      answerBlocked(`could not read input over the ${reviewGate ? '16 MiB' : '512 KiB'} size limit`);
+    }
     // The tool guards cannot judge a Bash call they could not read in full, and padding is
     // the obvious way to push one past the cap. Block it. A payload with no readable
     // tool_name in the first 512 KB is blocked too. Only a payload that names a tool other
@@ -705,11 +738,11 @@ function refuseOversized() {
       if (!named || named[1] === 'Bash') answerBlocked('could not read a Bash call over the size limit');
     }
     try {
-      // Try to parse what we have — likely incomplete JSON, so fall back to empty
       const parsedInput = input.trim() ? JSON.parse(input) : {};
       runHook(normalizeInput(parsedInput));
     } catch {
-      // JSON incomplete due to truncation — run with empty input (hook will no-op)
+      // Keep the size policy above without dispatching a guard on a stand-in.
+      if (securityHook) silentExit();
       process.stderr.write(`[orchestkit] WARNING: truncated JSON could not be parsed for hook "${hookName}" - running with empty input\n`);
       runHook(normalizeInput({}));
     }
@@ -723,10 +756,9 @@ function finishInput() {
     stdinClosed = true;
     try {
       const parsedInput = input.trim() ? JSON.parse(input) : {};
-      // #4678: [] or {} carries no tool call; the gate would see nothing and allow.
       runHook(normalizeInput(parsedInput));
     } catch (err) {
-      if (SECURITY_HOOKS.has(hookName)) answerBlocked('could not read its input');
+      if (securityHook) answerBlocked('could not read its input');
       // JSON parse error - output error message but continue
       console.log(JSON.stringify({
         continue: true,
@@ -780,6 +812,7 @@ process.stdin.on('error', () => {
 function onStdinError() {
   if (!stdinClosed) {
     stdinClosed = true;
+    if (securityHook) answerBlocked('could not read its input');
     runHook(normalizeInput({}));
   }
 }
@@ -897,7 +930,8 @@ function trackHookTriggered(trackedHookName, success, durationMs, projectDir, ti
       event_type: 'hook_triggered',
       identity: {
         session_id: sessionId,
-        user_id: process.env.USER || process.env.USERNAME || 'unknown',
+        // No user name: the OS account name was stored here until the directory
+        // readiness pass; nothing read it, and the privacy page lists this file.
         timestamp: new Date().toISOString(),
       },
       payload: {
@@ -1001,6 +1035,7 @@ function emitHookResult(result, firingEvent, hookType, emptyPayload = false) {
     return; // empty stdout — never feed the summarizer an envelope
   }
   console.log(JSON.stringify(sanitizeOutput(result, firingEvent, emptyPayload)));
+  answered = true;
 }
 
 /**
@@ -1026,6 +1061,16 @@ async function runHook(parsedInput) {
 
   // Validate input at the boundary
   const validation = validateInput(parsedInput, hookName);
+  // #4678: [] and {} carry no call. Normalization records whether the object
+  // was empty before adding defaults. An elicitation can omit the tool name.
+  if (securityHook) {
+    const tool = parsedInput.tool_name;
+    const missingTool = hookName !== 'elicitation/elicitation-guard' &&
+      (typeof tool !== 'string' || !tool.trim());
+    if (!validation.valid || parsedInput.__orkEmptyPayload || missingTool) {
+      answerBlocked('could not read its input');
+    }
+  }
   if (!validation.valid) {
     console.log(JSON.stringify({
       continue: true,
@@ -1052,7 +1097,10 @@ async function runHook(parsedInput) {
     verdict = classifyVerdict(result);
     /** t3: after hook function executed */
     t3 = process.hrtime.bigint();
-    const firingEvent = parsedInput.hook_event || '';
+    // A security hook answers in the shape of the event it is registered on. The payload's
+    // event name must not decide whether its verdict is printed.
+    const registeredEvent = hookName.startsWith('elicitation/') ? 'Elicitation' : 'PreToolUse';
+    const firingEvent = securityHook ? registeredEvent : parsedInput.hook_event || '';
     emitHookResult(result, firingEvent, parsedInput.type, parsedInput.__orkEmptyPayload === true);
   } catch (err) {
     /** t3: captured even on error so timing is always recorded */

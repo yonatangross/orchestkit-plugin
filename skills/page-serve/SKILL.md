@@ -1,6 +1,6 @@
 ---
 name: page-serve
-compatibility: "Claude Code 2.1.336+"
+compatibility: "Claude Code 2.1.345+"
 description: "Serves a static HTML page at a stable https://NAME.localhost/ URL via portless, never a port, and stops it on request. Use when an agent made a page a person should open. Not for app dev servers (use dev)."
 license: MIT
 argument-hint: "[path] [--name slug] [--screenshot|--no-screenshot] | stop [name|--all] | status [--json]"
@@ -37,6 +37,10 @@ a stop, a status, and a loud failure when the URL contract cannot be met.
   `status` re-measures pid, route, and HTTP on every call; it never trusts the file.
 - Idempotent per name: same name + same root reuses the live server; a different root
   replaces it; `--force` on the alias overrides a stale route with the same name.
+
+## Text to paste or send
+
+Follow `Read("../../shared/rules/copy-at-the-spot.md")` for addressed chat blocks and per-row copy buttons.
 
 ## Usage
 

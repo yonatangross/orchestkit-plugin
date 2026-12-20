@@ -7,14 +7,14 @@ Interactive setup for customizing your OrchestKit installation.
 
 ```bash
 configure
-configure mcp memory
+configure mcp tavily
 ```
 
 ## Argument Resolution
 
 ```python
 PRESET = "$ARGUMENTS[0]"   # Optional preset name or subcommand, e.g., "mcp"
-TARGET = "$ARGUMENTS[1]"   # Optional target, e.g., "memory"
+TARGET = "$ARGUMENTS[1]"   # Optional target, e.g., "tavily"
 # If no arguments, run interactive wizard.
 # $ARGUMENTS is the full string (CC 2.1.59 indexed access)
 ```
@@ -30,59 +30,19 @@ Use AskUserQuestion:
 |--------|--------|--------|-------|-------------|
 | **Complete** | all | all | all | Everything |
 | **Standard** | all | 0 | all | Skills, no agents |
-| **Lite** | 28 | 0 | all | Essential only (testing, security, planning) |
+| **Lite** | 8 | 0 | all | Essential only (commit, implement, verify, fix-issue, create-pr, review-pr, memory, help) |
 | **Hooks-only** | 0 | 0 | all | Safety, productivity and team coordination hooks |
 | **Monorepo** | all | all | all | Complete + monorepo detection |
 
-Live counts: run `claude plugin details ork` (107 skills, 36 agents on 2026-09-25).
+Run `claude plugin details ork` for the installed skill and agent counts. Full preset definitions: `Read("${CLAUDE_SKILL_DIR}/references/presets.md")`.
 
 ## Step 2: Customize Skill Categories
 
-Categories available:
-- AI/ML (28 skills)
-- Backend (16 skills)
-- Frontend (9 skills)
-- Testing (14 skills)
-- Security (7 skills)
-- DevOps (5 skills)
-- Planning (7 skills)
-- Workflow (5 skills)
+Choose categories that match the project. For example, select backend for API design or testing for unit tests. Check the installed skill list before enabling a preset.
 
 ## Step 3: Customize Agents
 
-**Product Agents (2):**
-- market-intelligence
-- product-strategist
-
-**Technical Agents (17):**
-- backend-system-architect
-- frontend-ui-developer
-- database-engineer
-- llm-integrator
-- workflow-architect
-- data-pipeline-engineer
-- test-generator
-- code-quality-reviewer
-- security-auditor
-- debug-investigator
-- system-design-reviewer
-- python-performance-engineer
-- frontend-performance-engineer
-- monitoring-engineer
-- event-driven-architect
-- infrastructure-architect
-
-**Operations Agents (6):**
-- ci-cd-engineer
-- deployment-manager
-- git-operations-engineer
-- release-engineer
-- multimodal-specialist
-
-**Research Agents (3):**
-- web-research-analyst
-- market-intelligence
-- design-system-architect
+Use `claude agents` to check the installed roster. For example, choose `backend-system-architect` for an API change, `test-generator` for coverage, or `ci-cd-engineer` for a pipeline change.
 
 ## Step 4: Configure Hooks
 
@@ -115,12 +75,11 @@ Categories available:
 
 ## Step 5: Configure MCPs (Optional)
 
-All 4 MCPs ship **enabled by default**. Tavily requires an API key.
+All 3 MCPs ship **enabled by default**. Tavily requires an API key.
 
 | MCP | Purpose | Default | Requires |
 |-----|---------|---------|----------|
 | context7 | Library documentation | enabled | Nothing |
-| memory | Cross-session persistence | enabled | Nothing |
 | sequential-thinking | Structured reasoning for subagents | enabled | Nothing |
 | tavily | Web search + extraction | enabled | API key (free tier: app.tavily.com) |
 
@@ -128,7 +87,7 @@ All 4 MCPs ship **enabled by default**. Tavily requires an API key.
 
 > **Background agents:** MCP tools are NOT available in background subagents (hard CC platform limitation). Agents that need MCP tools must run in the foreground.
 
-**Already have these MCPs installed globally?** If Tavily or memory are already in your user-scope config (`~/.claude.json`, see `claude mcp list`), skip enabling them here to avoid duplicate entries. OrchestKit agents will use whichever instance Claude Code resolves first.
+**Already have these MCPs installed globally?** If Tavily is already in your user-scope config (`~/.claude.json`, see `claude mcp list`), skip enabling them here to avoid duplicate entries. OrchestKit agents will use whichever instance Claude Code resolves first.
 
 **Opt out of claude.ai MCP servers (CC 2.1.63+):** Claude Code may load MCP servers from claude.ai by default. To disable this and only use locally-configured MCPs:
 
@@ -215,7 +174,6 @@ VSCode users can run `/remote-control` to bridge their terminal session to `clau
 Load on demand with `Read("${CLAUDE_SKILL_DIR}/references/configure/references/<file>")`:
 | File | Content |
 |------|---------|
-| `references/presets.md` | Preset definitions |
 | `references/mcp-config.md` | MCP configuration |
 | `references/http-hooks.md` | Removed webhook telemetry: leftover entries to clean up, and the CC `url` constraint |
 | `references/operator-scope-settings.md` | Staged `sandbox` + `permissions.deny` JSON for `~/.claude/settings.json` (#3424) |

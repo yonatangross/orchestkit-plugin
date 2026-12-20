@@ -1,7 +1,7 @@
 ---
 name: auto
 license: MIT
-compatibility: "Claude Code 2.1.336+."
+compatibility: "Claude Code 2.1.345+."
 description: "Default front door for goal-shaped requests: classifies a plain-English goal and routes it to the right skill. Use for do this, figure out, I want, help me, fix, build, improve. Not for browsing skills (use help)."
 argument-hint: "[plain-english goal]"
 context: inherit
@@ -60,7 +60,7 @@ so there is no "too obvious for auto".
 | **verify** | verify, check, make sure, passes, green | `verify` |
 | **improve-skill** | improve the skill, optimize the prompt, SKILL.md | the **holdout-promotion gate** (see Gaps) |
 | **setup** | set up OrchestKit, onboard this repo, which skills fit this project, rescan the stack | `/ork:setup` |
-| **migrate** | across all repos, every repo, org-wide, roll out to N repos, bump in each consumer | `/ork:conduct` migrate mode (slash-only: print the command for the user to run) |
+| **migrate** | across all repos, every repo, org-wide, roll out to N repos, bump in each consumer, swarm, fan out, cross-repo, codemod, bump everywhere, cascade | `/ork:conduct` migrate mode (slash-only: print the command for the user to run) |
 | **(fallback)** | no confident category | clarify with ONE question |
 
 Full per-category parameter extraction + edge cases: `references/routing-rules.md`.
@@ -154,7 +154,7 @@ Invoke the target skill with the extracted parameters and **follow that skill's 
 - **Classification quality is the whole job.** A misroute that fails silently is worse than a fallback question. When two categories are equally plausible, ask — don't gamble.
 - **No silent upgrade.** A Heavy (opus/fable) leg is premium spend and requires an explicit nod on its own line. Downgrades stay silent.
 - **A gate denial is not a re-route trigger.** If a gate denies a spawn (a Fable spend prompt, a permission refusal), do NOT relabel a Heavy leg as Standard to get past it. Report the denial and let the user decide.
-- **Weight is a hint, not an override.** The router cannot change an agent's declared `model:`. It selects skills and agents, and sets the caller's model that the 4 `inherit` agents adopt. It never overrides a target skill's own agent selection.
+- **Weight is a hint, not an override.** The router cannot change an agent's declared `model:`. It selects skills and agents, and sets the caller's model that the `inherit` agents adopt. It never overrides a target skill's own agent selection.
 
 ## Validation
 

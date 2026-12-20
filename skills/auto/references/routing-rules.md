@@ -82,7 +82,7 @@ A follow-up that depends on the caller's conversation ("now fix that", "verify i
 - **Edges:** the object must be OrchestKit or the project's ork configuration. "Set up CI for this repo" or "set up a postgres container" is `build`. Tuning one ork setting ("turn on the hook X") is setup configure mode (`/ork:setup --configure`), not a full setup, and stays a direct skill call.
 
 ## migrate → /ork:conduct (migrate mode)
-- **Signals:** the same change in many repos: across all repos, every consumer, org-wide, roll out to N repos, bump X in each repo that uses it.
+- **Signals:** the same change in many repos: across all repos, every consumer, org-wide, roll out to N repos, bump X in each repo that uses it. Former swarm-migrate phrases route here too: swarm, fan out, cross-repo, codemod, bump everywhere, cascade (each only when the change spans more than one repo).
 - **Extract:** the transformation (bump, codemod, workflow change) and the target repo list or the selector that yields it, then the spec file that holds them. Swarm-migrate takes a YAML spec (`swarm-specs/<name>.yaml`), not free text: use an existing spec that matches, or write one from the extracted transformation and repo list and show it to the user before invoking.
 - **Invoke:** `/ork:conduct` migrate mode with `swarm-specs/{name}.yaml` (slash-only, so print the command for the user to run).
 - **Edges:** one repo is `build` (`/ork:implement`), even when the change is a migration ("migrate this repo to vitest"). A database or schema migration is `build`, never `migrate`. "Which repos still pin X" with no change asked is a question: answer it, do not start a swarm.
@@ -91,14 +91,14 @@ A follow-up that depends on the caller's conversation ("now fix that", "verify i
 
 Intent answers **who does the work**. Weight answers **how expensive that worker should be**. Both are decided in the same Classify pass. Weight never changes the intent, and intent never fixes the weight: a route is `{intent} @ {weight}`.
 
-The tiers are the ones already declared in `src/agents/*.md` frontmatter. There is no separate router taxonomy and no new vocabulary to learn (36 agents):
+The router uses the model tiers declared in `src/agents/*.md` frontmatter.
 
-| tier | count | representative agents |
-|---|---|---|
-| `haiku` | 3 | eval-runner, emulate-engineer, release-engineer |
-| `sonnet` | 23 | debug-investigator, database-engineer, test-generator, ci-cd-engineer, git-operations-engineer, llm-integrator |
-| `opus` | 4 | security-auditor, system-design-reviewer, code-quality-reviewer, workflow-architect |
-| `inherit` | 4 | backend-system-architect, frontend-ui-developer, infrastructure-architect, product-strategist (these adopt the caller's model) |
+| tier | representative agents |
+|---|---|
+| `haiku` | eval-runner, emulate-engineer, release-engineer |
+| `sonnet` | debug-investigator, database-engineer, test-generator, ci-cd-engineer, git-operations-engineer, llm-integrator |
+| `opus` | security-auditor, system-design-reviewer, code-quality-reviewer, workflow-architect |
+| `inherit` | backend-system-architect, frontend-ui-developer, infrastructure-architect, product-strategist (these adopt the caller's model) |
 
 ### The rubric (one pass, decidable)
 
@@ -167,7 +167,7 @@ control: the tier chosen here is the tier that runs.
 Tier is bound **statically to agent identity** in each agent's frontmatter, and the spawn happens downstream in whichever skill the router handed off to. The router therefore has exactly two levers, and neither is a model override:
 
 1. **Selection**: which skill and which agent gets the work (choosing `eval-runner` over a sonnet agent is a real tier decision).
-2. **The caller's model**: the 4 `inherit` agents (11% of the catalog) adopt it, so the weight the router hands off at propagates to that bloc.
+2. **The caller's model**: agents with `model: inherit` adopt the model that routed the task.
 
 Everything else is a documented hint carried into the handoff. Per the no-bypass guardrail, the router does not override a target skill's own agent selection.
 

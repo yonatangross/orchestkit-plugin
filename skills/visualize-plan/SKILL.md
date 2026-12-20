@@ -1,20 +1,19 @@
 ---
 name: visualize-plan
 license: MIT
-compatibility: "Claude Code 2.1.336+."
+compatibility: "Claude Code 2.1.345+."
 description: "Renders planned changes as before/after architecture, risk heat maps, execution order and dependency graphs in ASCII, HTML or NotebookLM. Use when reviewing a plan. Not for an inline chart (use glyph)."
 argument-hint: "[plan-or-issue]"
 context: fork
 # user-typed commands stay interactive; CC >= 2.1.218 backgrounds forks by default (#3093)
 background: false
-agent: workflow-architect
 model: sonnet
 user-invocable: true
-allowed-tools: "Read Grep Glob Agent TaskCreate TaskUpdate AskUserQuestion Bash Write mcp__memory__search_nodes mcp__memory__create_entities ToolSearch mcp__notebooklm-mcp__studio_create"
+allowed-tools: "Read Grep Glob Agent TaskCreate TaskUpdate AskUserQuestion Bash Write ToolSearch mcp__notebooklm-mcp__studio_create"
 skills: [glyph, page-serve]
 metadata:
+  owner-agent: "workflow-architect"
   category: document-asset-creation
-  mcp-server: memory
   version: "2.1.0"
   author: "OrchestKit"
   complexity: "medium"
@@ -104,8 +103,8 @@ TaskUpdate(taskId="2", status="completed")    # When done, repeat for each subta
 ## STEP -1: Check Memory for Prior Plans
 
 ```python
-# Search for related prior visualizations
-mcp__memory__search_nodes(query="plan visualization {PLAN_INPUT}")
+# Search memory files for related prior visualizations
+Bash(command='node "${CLAUDE_PLUGIN_ROOT}/skills/memory/scripts/native-memory.mjs" search "plan visualization {PLAN_INPUT}" --limit 5')
 # If found, offer to compare with previous plan
 ```
 
@@ -236,6 +235,10 @@ skipped with a one-line note otherwise. If the user asked for specific sections 
 
 ---
 
+## Text to paste or send
+
+Follow `Read("../../shared/rules/copy-at-the-spot.md")` for addressed chat blocks and per-row copy buttons.
+
 ## STEP 4: Render Requested Sections
 
 Render each requested section following `rules/section-rendering.md` conventions. Use the corresponding reference for ASCII patterns:
@@ -339,19 +342,14 @@ drill-deeper / issues / done.
 
 **Generate issues:** For each execution phase, create a GitHub issue with title `[{component}] {phase_description}`, labels (component + `risk:{level}`), milestone, body from plan sections, and blocked-by references.
 
-**Store in memory:** Save plan summary to knowledge graph for future comparison:
+**Store in memory:** Save plan summary as a memory file for future comparison:
 
 ```python
-mcp__memory__create_entities(entities=[{
-  "name": "Plan: {plan_name}",
-  "entityType": "plan-visualization",
-  "observations": [
-    "Branch: {branch}",
-    "Risk: {risk_level}, Confidence: {confidence}",
-    "Phases: {phase_count}, Files: {file_count}",
-    "Key decisions: {decision_summary}"
-  ]
-}])
+# Writes need the user's yes: ask first, write only on yes
+AskUserQuestion(questions=[{"question": "Save this plan summary as a memory file?", "header": "Memory", "multiSelect": False,
+  "options": [{"label": "Save", "description": "Write one memory file plus its MEMORY.md line"}, {"label": "Skip", "description": "Keep nothing"}]}])
+# On Save only:
+Bash(command='node "${CLAUDE_PLUGIN_ROOT}/skills/memory/scripts/native-memory.mjs" remember --type project --name "plan {plan_name}" --description "Branch {branch}, risk {risk_level}, confidence {confidence}, phases {phase_count}, files {file_count}. Key decisions: {decision_summary}"')
 ```
 
 ---
@@ -430,7 +428,7 @@ Done means all of these hold:
 - **Section [3] names the point of no return by phase id** (`--- POINT OF NO RETURN (after P3) ---`), not by implication, and each pre-mortem states a **mechanism**, trigger, sequence, resulting bad state, not a category. "Migration risk" is a heading; "P2 ships while an in-flight retry queue still points at the inline charge path, so the same invoice is charged twice" is a pre-mortem. This is the section's measured failure mode, not a style preference: `rules/section-rendering.md` §[3] carries the falsifiable test for both.
 - Section [0] Before/After maps base (`git show origin/main:<path>`) against head (working tree), marking each node `[+]`/`[~]`/`[-]`, and is skipped with a note when nothing structural changed.
 - ASCII renders first/inline regardless of chosen format; any async format (infographic) is fired-and-notified, never awaited.
-- The plan summary is stored to the memory knowledge graph for cross-session comparison (skipped under `--quick`).
+- The plan summary is saved as a memory file for cross-session comparison (skipped under `--quick`).
 - **Zero blocking questions before the first render.** Source is auto-detected (asked only when
   genuinely ambiguous), sections default to all, and format is chosen after the ASCII floor is
   already on screen: at most one question before the first render (the source, only when

@@ -53,7 +53,6 @@ Design LangGraph 1.2 workflow graphs, implement supervisor-worker coordination w
 - Add streaming modes for user-facing workflows
 
 ## MCP Tools (Optional — skip if not configured)
-- `mcp__memory__*` - Persist workflow designs across sessions
 - `mcp__context7__*` - LangGraph documentation (langgraph, langchain)
 
 ## 128K Output Tokens
@@ -283,7 +282,7 @@ Task: "Design a multi-agent analysis pipeline for URL content"
 ## Integration
 - **Receives from:** Product requirements, backend-system-architect (API integration points)
 - **Hands off to:** llm-integrator (node LLM implementation), data-pipeline-engineer (retrieval data prep)
-- **Skill references:** langgraph, agent-orchestration, monitoring-observability
+- **Skill references:** None (no matching skill after the 35-skill cut)
 
 ## Delegation (CC 2.1.172+)
 

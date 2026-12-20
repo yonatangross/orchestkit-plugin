@@ -1,7 +1,7 @@
 ---
 name: create-pr
 license: MIT
-compatibility: "Claude Code 2.1.336+. Requires memory MCP server, gh CLI."
+compatibility: "Claude Code 2.1.345+. Requires gh CLI."
 description: "Opens a PR after pre-flight checks (tests, lint, types, security) with a conventional title and body. Use only when asked for this skill; an everyday gh pr create stays plain tooling."
 argument-hint: "[title]"
 context: fork
@@ -9,11 +9,10 @@ context: fork
 background: false
 user-invocable: true
 disable-model-invocation: false
-allowed-tools: "AskUserQuestion Bash Read Write Agent TaskCreate TaskUpdate Skill mcp__memory__search_nodes CronCreate CronDelete"
+allowed-tools: "AskUserQuestion Bash Read Write Agent TaskCreate TaskUpdate Skill CronCreate CronDelete"
 skills: [review-pr, chain-patterns]
 metadata:
   category: workflow-automation
-  mcp-server: memory
   version: "2.7.0"
   author: "OrchestKit"
   complexity: "medium"
@@ -272,7 +271,7 @@ gh pr create --base "$BASE" \
 - 🧪 **test-generator** — 47 tests, 94% coverage (2m01s)
 
 ---
-<sub>Orchestrated by <a href="https://github.com/yonatangross/orchestkit">OrchestKit</a> — 3 agents, 4m57s total</sub>
+<sub>Orchestrated by <a href="https://github.com/yonatangross/orchestkit">OrchestKit</a> — 3 agent runs, 4m57s total</sub>
 
 </details>
 
@@ -314,6 +313,10 @@ CronCreate(
 )
 ```
 
+### Merge refused with green required checks
+
+If GitHub refuses a merge with green required checks, check for a cancelled duplicate on the head SHA before saying it needs approval. Read("${CLAUDE_PLUGIN_ROOT}/shared/rules/blocked-green-merge.md"). Report the finding without merging or rerunning.
+
 ### CodeRabbit harvest
 
 After CI is green and before `gh pr merge` or `--auto`, when the repo has `.coderabbit.yaml` and the PR is not a draft: `Read("references/coderabbit-harvest.md")`.
@@ -329,8 +332,6 @@ Write(".claude/chain/pr-created.json", JSON.stringify({
 }))
 ```
 
----
-
 ## Rules
 
 1. **NO junk files** — Don't create files in repo root
@@ -338,6 +339,7 @@ Write(".claude/chain/pr-created.json", JSON.stringify({
 3. **All content goes to GitHub** — PR body via `gh pr create --body`
 4. **Keep it simple** — One command to create PR
 5. **Respect the `gh` rate-limit hint (CC ≥ 2.1.116)** — when the Bash tool surfaces a GitHub rate-limit hint after a `gh` call (e.g. in a `/loop 5m gh pr checks …` watcher), **stop the loop and wait for reset** — do not blind-retry.
+6. **Text to paste or send** Follow `Read("../../shared/rules/copy-at-the-spot.md")` for addressed chat blocks and per-row copy buttons.
 
 ## Next Steps (suggest to user after PR creation)
 
