@@ -1,6 +1,6 @@
 ---
 name: dev
-compatibility: "Claude Code 2.1.345+"
+compatibility: "Claude Code 2.1.350+"
 description: "One-command dev loop: portless HTTPS subdomain, emulate API mocks, dev server and an agent-browser session keyed to the git branch. Use when starting a branch, switching worktrees or resuming a project."
 argument-hint: "[start|stop|status|seed] [--share|--funnel|--live H|--auto]"
 user-invocable: true
@@ -73,11 +73,13 @@ list subdomains via `portless list` or `dev status`.
 3. emulate --seed <yaml>        (sidecar, optional — only if emulate.config.yaml exists)
 4. portless <slug> <pkg-mgr> run dev   (FUSED — wrapper owns dev server's lifecycle)
 5. portless get <slug>          (poll up to 30s for the route to register)
-6. wait-on <baseUrl>            (poll up to 30s for the dev server through the proxy)
+6. Poll the server for up to 120s with wait-on (project, PATH, then npx -y wait-on@9.5.1)
 7. AGENT_BROWSER_SESSION=<slug> agent-browser open <baseUrl>   (warm + register session)
 8. atomic state write           (.claude/state/dev-stack.json via jq + temp + mv)
 9. print summary
 ```
+
+Set `ORK_DEV_WAIT_SECONDS` to a positive whole number to change the server timeout. Invalid values warn once and use 120 seconds. The route registration limit stays at 30 seconds.
 
 The full annotated walkthrough: `references/boot-sequence.md`.
 

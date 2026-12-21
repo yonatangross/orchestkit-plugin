@@ -2,7 +2,7 @@
 name: browser-tools
 disable-model-invocation: true
 license: MIT
-compatibility: "Claude Code 2.1.345+. Requires network access."
+compatibility: "Claude Code 2.1.350+. Requires network access."
 description: "Safety rules over the upstream agent-browser skill: scraping ethics, auth, request pacing, local URLs. Use for browser automation."
 user-invocable: false
 metadata:
@@ -55,7 +55,7 @@ These topics belong to the vendor. Read them at the source; do not copy them bac
 
 ## Local Dev URLs
 
-Use **Portless** (`npm i -g portless`) for stable local dev URLs instead of guessing ports. When Portless is running, navigate to `myapp.localhost` instead of `localhost:3000`. Nothing in OrchestKit blocks local URLs. If the operator turned on the sandbox network allow list, the local host names must be in `allowedDomains`.
+Use **Portless** (see `rules/browser-portless-local-dev.md` for installation) for stable local dev URLs instead of guessing ports. When Portless is running, navigate to `myapp.localhost` instead of `localhost:3000`. Nothing in OrchestKit blocks local URLs. If the operator turned on the sandbox network allow list, the local host names must be in `allowedDomains`.
 
 ```bash
 # With Portless: stable, named URLs

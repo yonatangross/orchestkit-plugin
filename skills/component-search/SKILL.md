@@ -1,7 +1,7 @@
 ---
 name: component-search
 license: MIT
-compatibility: "Claude Code 2.1.345+. Optional: 21st-dev-magic MCP server."
+compatibility: "Claude Code 2.1.350+. Optional: 21st-dev-magic MCP server."
 description: "Searches the 21st.dev registry for production React components, ranked with install steps. Use when looking for a UI component or an alternative to one."
 argument-hint: "[component description]"
 context: fork
@@ -115,7 +115,7 @@ mcp__21st-dev-magic__get_component(id=<demo id from the chosen result>)
   command, **stop after step 1** — search already answered it.
 - `search` returns an `installCommand` containing `?api_key=$API_KEY_21ST`. That
   is a **different env var** from the MCP's `TWENTY_FIRST_API_KEY`; if
-  `npx shadcn add` fails auth, that variable is missing from the environment.
+  `npx -y shadcn@4.24.1 add` fails auth, that variable is missing from the environment.
 
 ### Tier — check it, do not assume it
 

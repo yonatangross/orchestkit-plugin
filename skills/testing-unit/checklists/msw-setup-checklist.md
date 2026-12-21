@@ -2,8 +2,10 @@
 
 ## Initial Setup
 
-- [ ] Install MSW 2.x: `npm install msw@latest --save-dev`
-- [ ] Initialize MSW: `npx msw init ./public --save`
+These examples use MSW 2.x. In [3.x](https://github.com/mswjs/msw#usage), import `http` and `HttpResponse` from `msw/http`, keeping `setupServer` in `msw/node` and `setupWorker` in `msw/browser`.
+
+- [ ] Install MSW 2.x: `npm install msw@2.15.0 --save-dev`
+- [ ] Initialize MSW: `npx --no-install msw init ./public --save`
 - [ ] Create `src/mocks/` directory structure
 
 ## Directory Structure

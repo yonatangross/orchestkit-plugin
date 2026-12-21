@@ -1,7 +1,7 @@
 ---
 name: expect
 license: MIT
-compatibility: "Claude Code 2.1.345+. Requires agent-browser >= 0.31.1 (Rust-native, no Playwright; 0.27.1 documented broken on prod pages)."
+compatibility: "Claude Code 2.1.350+. Requires agent-browser >= 0.31.1 (Rust-native, no Playwright; 0.27.1 documented broken on prod pages)."
 description: "Diff-aware browser testing: maps the git diff to affected pages, plans and runs targeted checks via agent-browser. Use when testing UI changes before merge. Not for writing tests (use cover), grading a suite (use verify) or unit tests."
 argument-hint: "[-m <instruction>] [--target unstaged|branch|commit] [--flow <slug>] [-y]"
 context: fork
@@ -30,7 +30,7 @@ invocation_hooks:
 
 Analyze git changes, generate targeted test plans, and execute them via AI-driven browser automation.
 
-> **Note:** If `disableSkillShellExecution` is enabled, the agent-browser install check won't run. Verify it's installed: `npx agent-browser --version`.
+> **Note:** If `disableSkillShellExecution` is enabled, the agent-browser install check won't run. Verify it's installed: `agent-browser --version`.
 
 ```bash
 expect                              # Auto-detect changes, test affected pages
@@ -82,7 +82,7 @@ if '-y' in raw.split():
 
 ```python
 # Verify agent-browser is available (Rust-native, no Playwright)
-Bash("command -v agent-browser || npx agent-browser --version")
+Bash("agent-browser --version")
 # If missing: "Install agent-browser: npm i -g agent-browser"
 
 # Load agent-browser's version-matched workflow guide (ships with the CLI).
