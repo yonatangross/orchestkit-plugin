@@ -2,7 +2,7 @@
 name: doctor
 license: MIT
 compatibility: "Claude Code 2.1.350+. The xhigh effort warning (Category 14) needs 2.1.111+, which the floor covers."
-description: "Diagnoses OrchestKit and project health: manifests, hooks, skills, agents, MCP servers, CC version and permissions. Use for doctor checks or pre-release health. Not CC's built-in /doctor."
+description: "Health check of OrchestKit and the project: hooks, skills, MCP, permissions. Use for doctor checks or pre-release health. Not CC's built-in /doctor."
 argument-hint: "[--verbose] | denials <transcript.jsonl>"
 context: inherit
 user-invocable: true
@@ -125,7 +125,7 @@ doctor --json    # Machine-readable for CI
 
 | Category | What It Checks | Reference |
 |----------|---------------|-----------|
-| **0. Installed Plugins** | Auto-detects ork plugin, counts skills/agents | load `rules/diagnostic-checks.md` |
+| **0. Installed Plugins** | Run `scripts/check-peer-skill.py --retired` and show each warning verbatim. Never uninstall. Count installed skills and agents | load `rules/diagnostic-checks.md` |
 | **1. Skills** | Frontmatter, context field, token budget, links, **activation-channel reachability** (no orphaned user-invocable skills) | load `references/skills-validation.md` |
 | **2. Agents** | Frontmatter, model, skill refs, tool refs | load `references/agents-validation.md` |
 | **3. Hooks** | hooks.json schema, bundles, async patterns — across all three hook scopes: **global**, **agent-scoped**, and **skill-scoped**. Detects the common hook problems: missing files (registered but not on disk), syntax errors in hooks.json or bundles, permission issues (non-executable scripts), and stale references (entries pointing at renamed/removed handlers) | load `references/hook-validation.md` |

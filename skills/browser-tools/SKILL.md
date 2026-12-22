@@ -3,7 +3,7 @@ name: browser-tools
 disable-model-invocation: true
 license: MIT
 compatibility: "Claude Code 2.1.350+. Requires network access."
-description: "Safety rules over the upstream agent-browser skill: scraping ethics, auth, request pacing, local URLs. Use for browser automation."
+description: "Safety rules for agent-browser: scraping, auth, pacing. Use for browser automation."
 user-invocable: false
 metadata:
   owner-agent: "web-research-analyst"
@@ -124,7 +124,7 @@ agent-browser get text body                    # Prefer targeted ref extraction
 
 # Network & State
 agent-browser network route "http://internal-api/*" --body '{}'  # Never mock internal APIs
-agent-browser cookies set token "$SECRET" --url https://prod.com # Never set prod cookies
+# Never set production cookies, even with a token from the environment.
 
 # Deprecated / removed
 agent-browser --full screenshot                # BREAKING: --full is now command-level

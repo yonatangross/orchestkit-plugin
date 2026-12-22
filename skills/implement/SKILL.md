@@ -2,7 +2,7 @@
 name: implement
 license: MIT
 compatibility: "Claude Code 2.1.350+. Requires context7 MCP server, network access."
-description: "Builds a new feature with parallel backend, frontend, test and security agents in worktrees, then verifies. Use when asked to build, add or scaffold a feature, endpoint or component. Not for fixing, reviewing or testing existing code."
+description: "Builds a new feature with parallel agents, then verifies. Use to build, add or scaffold a feature, endpoint or component. Not for fixing, reviewing or testing existing code."
 argument-hint: "[feature-description]"
 context: fork
 # user-typed commands stay interactive; CC >= 2.1.218 backgrounds forks by default (#3093)
@@ -58,7 +58,7 @@ for token in "$ARGUMENTS".split():
         FEATURE_DESC = FEATURE_DESC.replace(token, "").strip()
 ```
 
-Pass `MODEL_OVERRIDE` to all Agent() calls via `model=MODEL_OVERRIDE` when set. Accepts symbolic names (`opus`, `sonnet`, `haiku`, `fable` on harnesses whose Agent tool lists it; note fable is premium API spend after 2026-07-12) or full IDs (`claude-opus-5-5`) per CC 2.1.74.
+Pass `MODEL_OVERRIDE` to all Agent() calls via `model=MODEL_OVERRIDE` when set. Accepts symbolic names (`opus`, `sonnet`, `haiku`, `fable` on harnesses whose Agent tool lists it; note fable is premium API spend after 2026-07-12) or full IDs (`claude-opus-5-6`) per CC 2.1.74.
 
 ---
 
@@ -94,9 +94,9 @@ Write(".claude/chain/state.json", JSON.stringify({
 
 For implementations touching **>10 files**, enforce max 5 files per agent batch, run tests between batches, commit green batches immediately, stop on red. Override via `--batch-size N`. Full rule: `Read("rules/batch-governance.md")`.
 
-### Budget Awareness (Opus 5.5 task budgets, public beta)
+### Budget Awareness (Opus 5.6 task budgets, public beta)
 
-Opus 5.5 exposes per-task token budgets. Until the CC side is GA, OrchestKit tracks an advisory `budget_remaining_pct` in `state.json` so long runs self-throttle. Update after each phase:
+Opus 5.6 supports [task budgets](https://platform.claude.com/docs/en/build-with-claude/task-budgets.md). Until the CC side is GA, OrchestKit tracks an advisory `budget_remaining_pct` in `state.json` so long runs self-throttle. Update after each phase:
 
 ```python
 # At end of every phase, estimate remaining budget:

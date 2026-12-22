@@ -3,7 +3,7 @@ name: design-to-code
 disable-model-invocation: true
 license: MIT
 compatibility: "Claude Code 2.1.350+. Import and ship modes compose cover, expect, create-pr. Optional: stitch (official Google Stitch), 21st-dev-magic, storybook-mcp (@storybook/addon-mcp, Storybook 10.3+, Vite only) MCP servers."
-description: "Turns a Claude Design export (zip or standalone HTML), a mockup or a screenshot into React components that reuse existing ones; ship mode adds tests and a PR. Use when a design should become code, or for Storybook MCP tools."
+description: "Turns a Claude Design export, mockup or screenshot into React components. Use to build from a design, or for Storybook MCP."
 argument-hint: "[import|ship|mockup|storybook|extract] <export.zip | export.html | folder | screenshot | description | url>"
 context: fork
 # user-typed commands stay interactive; CC >= 2.1.218 backgrounds forks by default (#3093)
@@ -201,7 +201,7 @@ Glob("**/components.json")
 # For a prototype section handed over by import mode: Read that HTML section
 ```
 
-> **Resolution budget (Opus 5.5 / CC 2.1.111+):** Mockups up to **2,576 px on the long edge** (~3.75 MP, 3× prior ceiling) produce better component boundaries and spacing extraction. Full-page desktop mockups at native resolution are now in-budget; previously they had to be resized down and lost fine detail. Only downscale inputs exceeding 2,576 px.
+> **Resolution budget:** [Claude vision](https://platform.claude.com/docs/en/build-with-claude/vision.md) supports up to 2,576 px on the long edge and 4,784 image tokens on Opus 5.6 and Sonnet 5.6. Crop dense mockups into sections to keep small labels legible.
 
 Extract and produce:
 - Color palette (hex/oklch values)

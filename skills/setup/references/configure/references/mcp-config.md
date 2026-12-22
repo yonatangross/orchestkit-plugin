@@ -16,7 +16,7 @@ Commands work without them - MCPs just add extra capabilities.
 | **notebooklm-mcp** | Google NotebookLM RAG | Cloud (Google) | External knowledge base, research synthesis, studio content |
 | **fal** | AI inference (1000+ models: FLUX.2, Kling, LTX, TTS) | Cloud (fal.ai) | multimodal-specialist, demo-producer, design-to-code |
 
-> **Subagent Model Note:** Sequential-thinking MCP is redundant on models with native adaptive thinking (Opus 4.6+, Sonnet 4.6, Sonnet 5 and Sonnet 5.5; on by default from Opus 5 and on Sonnet 5). Haiku 4.5 supports extended thinking only with an explicit `budget_tokens`, so its subagents gain the most from sequential-thinking. Enable it for the subagent mix, not the parent model. <!-- model-recency-ok: per-model contrast, Sonnet 5 lacks what Sonnet 5.5 has (platform docs 2026-09-28) -->
+> **Subagent Model Note:** Sequential-thinking MCP is redundant on models with native adaptive thinking: Opus and Sonnet from 4.6 through 5.6. Opus 5.6 and Sonnet 5.6 always use it. Haiku 4.5 supports extended thinking only with an explicit `budget_tokens`, so its subagents gain the most from sequential-thinking. Enable it for the subagent mix, not the parent model.
 
 ## Recommended MCPs by Project Type
 
@@ -183,11 +183,11 @@ concurrent sessions that is ten `npx` children per project:
 ```json
 "context7": {
   "command": "npx",
-  "args": ["-y", "@upstash/context7-mcp@4.0.2", "--api-key", "${CONTEXT7_API_KEY}"]
+  "args": ["-y", "@upstash/context7-mcp@4.0.2"]
 }
 ```
 
-npm latest is `4.0.2` (published 2026-08-11). Drop the `--api-key` pair to run keyless.
+npm latest is `4.0.2` (published 2026-08-11). This example runs keyless.
 
 ### Free vs Pro
 
@@ -201,20 +201,25 @@ Pro raises quota and unlocks private repositories. It does not add a tool.
 
 ### Supplying a key
 
-Hosted transport takes a bearer header; stdio takes `--api-key`. Both should reference the
-environment variable, never a literal:
+For a paid account, have your secret manager set `CONTEXT7_API_KEY` in
+the environment that launches Claude Code. In the project's `.mcp.json`,
+use this hosted entry under `mcpServers`. Keep only the variable reference
+in the file. Claude Code expands it when it starts the server.
 
 ```json
-"context7": {
-  "type": "http",
-  "url": "https://mcp.context7.com/mcp",
-  "headers": { "Authorization": "Bearer ${CONTEXT7_API_KEY}" }
+{
+  "mcpServers": {
+    "context7": {
+      "type": "http",
+      "url": "https://mcp.context7.com/mcp",
+      "headers": { "Authorization": "Bearer ${CONTEXT7_API_KEY}" }
+    }
+  }
 }
 ```
 
-```bash
-export CONTEXT7_API_KEY="ctx7sk-..."
-```
+For stdio, append `--api-key` and the same variable reference as separate
+items in the server's `args` array.
 
 ### Verifying the key is actually in use
 
@@ -227,15 +232,10 @@ With a bad or unexpanded key it comes back with:
 Invalid API key. Please check your API key. API keys should start with 'ctx7sk' prefix.
 ```
 
-Rule: do not add the `Authorization` header until the variable is exported. A header that
-expands to the literal `${CONTEXT7_API_KEY}` connects, lists two tools, and fails every
-query, which reads like an upstream outage instead of a local config error.
-
-There is no anonymous fallback. An unset `CONTEXT7_API_KEY` does not make the hosted server
-treat the session as free tier; the unexpanded literal is sent as the bearer token and
-**every** `tools/call` fails. Keyless hosted, meaning the entry with no `headers` block at
-all, is a working free tier. Hosted plus bearer is therefore a hard dependency on the
-export, so the header and the `export` line ship together or neither ships.
+Before adding the header, make sure Claude Code inherits the variable.
+If a client sends the unexpanded reference or a bad key, authenticated
+queries fail. To use the free tier, omit the entire `headers` block and
+reconnect. Check with a real tool call after changing the configuration.
 
 ## Tavily MCP
 
